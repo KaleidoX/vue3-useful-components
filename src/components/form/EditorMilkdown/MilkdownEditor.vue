@@ -7,6 +7,7 @@ import { Milkdown, useEditor } from '@milkdown/vue'
 import { listener, listenerCtx } from '@milkdown/kit/plugin/listener'
 import { Editor, rootCtx, defaultValueCtx } from '@milkdown/kit/core'
 import { commonmark } from '@milkdown/kit/preset/commonmark'
+import { replaceAll } from '@milkdown/kit/utils'
 import { Crepe } from '@milkdown/crepe'
 
 const props = defineProps<{
@@ -43,6 +44,13 @@ const { get, loading } = useEditor((root) => {
   return crepe
 })
 
+// simple 模式下是 Editor 实例，非 simple 模式是 Crepe（需取其 editor 属性）
+function getEditorInstance(): Editor | null {
+  const instance = get()
+  if (!instance) return null
+  return instance instanceof Crepe ? instance.editor : (instance as Editor)
+}
+
 watch(loading, (isLoading) => {
   if (!isLoading) emit('ready', get())
 })
@@ -50,24 +58,17 @@ watch(loading, (isLoading) => {
 watch(
   () => props.modelValue,
   (value) => {
-    const editor = get()
+    const editor = getEditorInstance()
     if (!editor) return
-    editor.action((ctx) => {
-      const current = ctx.get(defaultValueCtx)
-      if (current !== value) {
-        ctx.set(defaultValueCtx, value ?? '')
-      }
-    })
+    // defaultValueCtx 只在创建时被读取，用于更新内容需走 replaceAll 命令
+    editor.action(replaceAll(value ?? ''))
   }
 )
 
-const instance = get()
 defineExpose({
-  getEditor: () => instance,
+  getEditor: () => getEditorInstance(),
   clearContent: () => {
-    instance?.action((ctx) => {
-      ctx.set(defaultValueCtx, '')
-    })
+    getEditorInstance()?.action(replaceAll(''))
   }
 })
 

@@ -35,6 +35,7 @@
 </template>
 
 <script lang="ts" setup>
+import DOMPurify from 'dompurify'
 import PreviewSection from '@/views/components/PreviewSection.vue'
 import PreviewButton from '@/views/components/PreviewButton.vue'
 import { convertDocxToHtml } from '@/utils/mammoth'
@@ -61,7 +62,10 @@ async function handleDocxImport(e: Event) {
   error.value = ''
   htmlResult.value = ''
   try {
-    htmlResult.value = await convertDocxToHtml(file)
+    // mammoth 不对源文档做任何消毒（见其 README 的 Security 章节），
+    // 上传的 .docx 属于不可信输入，渲染前必须过滤，否则会引入 XSS
+    const rawHtml = await convertDocxToHtml(file)
+    htmlResult.value = DOMPurify.sanitize(rawHtml)
   } catch (err) {
     error.value = `转换失败: ${(err as Error).message}`
   } finally {
