@@ -50,10 +50,16 @@ jobs:
           # cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Fetch wasm app builds
         run: bash scripts/fetch-wasm-apps.sh
+
+      - name: Lint
+        run: pnpm exec eslint .
+
+      - name: Unit tests
+        run: pnpm exec vitest run
 
       - name: Build site
         run: pnpm run build-only

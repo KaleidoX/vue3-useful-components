@@ -1,6 +1,7 @@
 <template>
   <div class="editor" :style="{ height: props.height }">
     <Toolbar
+      :key="props.simple ? 'simple' : 'default'"
       style="border-bottom: 1px solid #ccc"
       :editor="editor"
       :defaultConfig="toolbar"
@@ -70,30 +71,32 @@ const props = defineProps({
 })
 const emit = defineEmits(['ready'])
 
-const toolbar: Partial<IToolbarConfig> = props.simple
-  ? { toolbarKeys: ['insertImage'] }
-  : {
-      toolbarKeys: [
-        // 菜单 key
-        'headerSelect',
+const toolbar = computed<Partial<IToolbarConfig>>(() =>
+  props.simple
+    ? { toolbarKeys: ['insertImage'] }
+    : {
+        toolbarKeys: [
+          // 菜单 key
+          'headerSelect',
 
-        // 分割线
-        '|',
+          // 分割线
+          '|',
 
-        // 菜单 key
-        'bold',
-        'italic',
+          // 菜单 key
+          'bold',
+          'italic',
 
-        // 菜单组，包含多个菜单
-        {
-          key: 'group-more-style', // 必填，要以 group 开头
-          title: '更多样式', // 必填
-          iconSvg: '<svg>....</svg>', // 可选
-          menuKeys: ['through', 'code', 'clearStyle'] // 下级菜单 key ，必填
-        }
-        // 继续配置其他菜单...
-      ]
-    }
+          // 菜单组，包含多个菜单
+          {
+            key: 'group-more-style', // 必填，要以 group 开头
+            title: '更多样式', // 必填
+            iconSvg: '<svg>....</svg>', // 可选
+            menuKeys: ['through', 'code', 'clearStyle'] // 下级菜单 key ，必填
+          }
+          // 继续配置其他菜单...
+        ]
+      }
+)
 
 const options: IEditorConfig = {
   placeholder: props.placeholder,
@@ -115,6 +118,21 @@ const options: IEditorConfig = {
     console.log('EditorWang customAlert :>> ', info, type)
   }
 }
+
+// @wangeditor/editor-for-vue 只在挂载时读取一次 defaultConfig，
+// 因此 readOnly 变化需通过实例的 disable()/enable() 生效
+watch(
+  () => props.readOnly,
+  (readOnly) => {
+    const instance = editor.value
+    if (!instance) return
+    if (readOnly) {
+      instance.disable()
+    } else {
+      instance.enable()
+    }
+  }
+)
 
 // 清空内容
 function clearContent() {

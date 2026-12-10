@@ -30,8 +30,6 @@ src/auto-imports.d.ts
 *.sln
 *.sw?
 
-pnpm-lock.yaml
-
 # Downloaded wasm app builds (scripts/fetch-wasm-apps.sh)
 public/wasm-apps/
 public/cad-samples/*.dwg

@@ -94,14 +94,16 @@ watch(
   { immediate: true }
 )
 
-watch(
-  () => props.readOnly,
-  (val) => {
-    if (editorElement) {
-      editorElement.setAttribute('contenteditable', val ? 'false' : 'true')
-    }
-  }
-)
+// Trix 的 makeEditable 用 element.disabled 决定 contenteditable，但它的
+// attributeChangedCallback 只监听 connected，运行中改属性不会自动同步，
+// 因此 disabled 属性与 contenteditable 都需要显式设置。
+function applyReadOnly(readOnly: boolean) {
+  if (!editorElement) return
+  editorElement.toggleAttribute('disabled', readOnly)
+  editorElement.setAttribute('contenteditable', readOnly ? 'false' : 'true')
+}
+
+watch(() => props.readOnly, applyReadOnly, { immediate: true })
 
 const styles = computed(() => {
   const style: CSSProperties = {}
@@ -153,6 +155,8 @@ function teardownListeners() {
 onMounted(() => {
   if (editorElement) {
     setupListeners()
+    // immediate watcher 在 setup 阶段执行时 editorElement 尚未赋值，需在此补一次
+    applyReadOnly(props.readOnly)
   }
 })
 
