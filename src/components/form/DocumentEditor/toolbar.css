@@ -1,0 +1,70 @@
+.doc-toolbar-shell {
+  flex: none;
+  background: var(--doc-canvas);
+  font-size: 13px;
+  padding: 0 7px 2px;
+}
+.doc-top {
+  position: relative;
+  z-index: 13;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 6px;
+}
+.doc-name,
+.doc-actions,
+.doc-commands,
+.doc-strip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.doc-actions {
+  justify-content: flex-end;
+}
+.doc-toolbar {
+  position: relative;
+  z-index: 12;
+  background: var(--doc-surface);
+  border-radius: 9px;
+  border: 1px solid #d7d7d7;
+  box-shadow: 0 1px 3px #0000000c;
+}
+.doc-commands {
+  height: 42px;
+  justify-content: center;
+  padding-inline: 10px;
+  gap: 2px;
+}
+.doc-strip {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 4px;
+}
+.doc-plus {
+  font-size: 16px;
+  color: #43974a;
+  margin-inline-end: 3px;
+}
+.doc-narrow {
+  display: none;
+}
+@container doc-editor (max-width:1080px) {
+  .doc-wide {
+    display: none;
+  }
+  .doc-narrow {
+    display: flex;
+  }
+}
+@container doc-editor (max-width:680px) {
+  .doc-commands {
+    padding-inline: 3px;
+    gap: 0;
+  }
+  .doc-strip {
+    gap: 0;
+  }
+}

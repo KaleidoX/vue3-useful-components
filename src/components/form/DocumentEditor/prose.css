@@ -1,0 +1,159 @@
+/* ProseMirror owns this DOM. Keep generated-node selectors inside the content host. */
+.doc-prose :deep(.tiptap) {
+  outline: none;
+  display: flow-root;
+  min-height: 52vh;
+  font-size: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.doc-prose :deep(.tiptap p) {
+  margin: 0.55em 0;
+}
+.doc-prose :deep(.tiptap :is(h1, h2, h3, h4, h5, h6)) {
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1em 0 0.5em;
+}
+.doc-prose :deep(.tiptap h1) {
+  font-size: 2em;
+}
+.doc-prose :deep(.tiptap h2) {
+  font-size: 1.55em;
+}
+.doc-prose :deep(.tiptap h3) {
+  font-size: 1.28em;
+}
+.doc-prose :deep(.tiptap ul) {
+  list-style: disc;
+  padding-left: 2em;
+}
+.doc-prose :deep(.tiptap ol) {
+  list-style: decimal;
+  padding-left: 2em;
+}
+.doc-prose :deep(.tiptap blockquote) {
+  border-left: 3px solid #269e87;
+  padding-left: 1em;
+  color: #536477;
+}
+.doc-prose :deep(.tiptap a) {
+  color: #1567a5;
+  text-decoration: underline;
+}
+.doc-prose :deep(.tiptap pre) {
+  white-space: pre-wrap;
+  background: #192639;
+  color: #e1eaf5;
+  padding: 16px;
+  border-radius: 8px;
+}
+.doc-prose :deep(.hljs-keyword),
+.doc-prose :deep(.hljs-literal) {
+  color: #e7a8ff;
+}
+.doc-prose :deep(.hljs-string),
+.doc-prose :deep(.hljs-attr) {
+  color: #86ebbf;
+}
+.doc-prose :deep(.hljs-title),
+.doc-prose :deep(.hljs-number) {
+  color: #febc80;
+}
+.doc-prose :deep(.hljs-comment) {
+  color: #a6b6cb;
+}
+.doc-prose :deep(.tableWrapper) {
+  overflow: auto;
+}
+.doc-prose :deep(.tiptap table) {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+}
+.doc-prose :deep(.tiptap :is(th, td)) {
+  position: relative;
+  padding: 5px 10px;
+  vertical-align: var(--cell-verticalAlign, top);
+  text-align: var(--cell-textAlign, inherit);
+  font-weight: inherit;
+  background: var(--cell-fill, transparent);
+}
+/* Explicit alignment is a cell property, including paragraphs pasted with their own alignment. */
+.doc-prose :deep(.tiptap :is(td, th)[data-align] :is(p, h1, h2, h3, h4, h5, h6)) {
+  text-align: var(--cell-textAlign) !important;
+}
+.doc-prose :deep(.tiptap .doc-table-highlight) {
+  background-color: var(--cell-backgroundColor);
+}
+.doc-prose :deep(.tiptap tr) {
+  height: var(--grid-height, auto);
+}
+.doc-prose :deep(.tiptap [data-pattern]::before) {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  inset: var(--grid-top, 0) var(--grid-right, 0) var(--grid-bottom, 0) var(--grid-left, 0);
+  background: var(--grid-pattern);
+}
+.doc-prose :deep(.tiptap .selectedCell::after) {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(55 114 233 / 18%);
+  pointer-events: none;
+}
+.doc-prose :deep(.resize-cursor),
+.doc-prose :deep(.resize-cursor *) {
+  cursor: col-resize;
+}
+.doc-prose :deep(.tiptap figure) {
+  position: relative;
+  margin: 12px auto;
+}
+.doc-prose :deep(.doc-picture) {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3/2;
+}
+.doc-prose :deep(.doc-picture img) {
+  position: absolute;
+  max-width: none;
+  width: 100%;
+  height: auto;
+}
+.doc-prose :deep(.doc-image-resize) {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  background: var(--doc-accent);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.doc-prose :deep(.ProseMirror-selectednode) {
+  outline: 2px solid var(--doc-accent);
+}
+.doc-prose :deep(.tiptap figcaption) {
+  text-align: center;
+  color: #69798b;
+  font-size: 13px;
+}
+.doc-prose :deep(table[data-caption]::after) {
+  display: table-caption;
+  caption-side: bottom;
+  text-align: center;
+  color: #69798b;
+  font-size: 13px;
+  content: attr(data-caption);
+}
+
+.doc-prose :deep(.tiptap > :first-child) {
+  margin-top: 0;
+}

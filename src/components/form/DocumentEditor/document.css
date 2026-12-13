@@ -1,0 +1,133 @@
+.doc-editor {
+  background: var(--doc-canvas);
+  container: doc-editor / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: var(--doc-height, 80vh);
+  min-height: 0;
+  color: var(--doc-ink);
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+.doc-desk {
+  position: relative;
+  background: var(--doc-canvas);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.doc-outline {
+  flex: none;
+  width: clamp(190px, 18%, 270px);
+  overflow: auto;
+  padding: 14px 12px;
+  border-right: 1px solid var(--doc-line);
+  color: #454e60;
+}
+.doc-outline-head,
+.doc-outline-row {
+  display: flex;
+  align-items: center;
+}
+.doc-outline-head {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+.doc-outline-row {
+  position: relative;
+  margin-block: 2px;
+}
+.doc-fold {
+  min-width: 18px;
+  width: 18px;
+  padding: 0;
+  color: var(--doc-muted);
+}
+.doc-fold[aria-expanded='true'] {
+  background: transparent;
+  color: var(--doc-muted);
+}
+.doc-outline-row > .doc-outline-item:only-child {
+  margin-left: 18px;
+}
+.doc-outline small {
+  color: var(--doc-muted);
+  margin-inline: 12px;
+}
+.doc-outline-item {
+  display: block;
+  height: auto;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 7px;
+  margin-bottom: 2px;
+}
+.doc-outline-item[aria-current='true'] {
+  font-weight: 600;
+}
+.doc-workspace {
+  background: var(--doc-canvas);
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 14px clamp(12px, 3cqi, 54px);
+}
+.doc-sheet {
+  position: relative;
+  margin: auto;
+  max-width: 1000px;
+  box-sizing: border-box;
+  background: var(--doc-surface);
+  padding: 46px clamp(42px, 8%, 130px);
+  min-height: 100%;
+  box-shadow: var(--doc-paper-shadow);
+  border: 1px solid var(--doc-line);
+}
+.doc-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding-inline: 12px;
+  background: var(--doc-canvas);
+  flex: none;
+  border-top: 1px solid var(--doc-line);
+  color: var(--doc-muted);
+  font-size: 12px;
+}
+.doc-status i {
+  font-size: 14px;
+}
+.doc-spacer {
+  flex: 1;
+}
+@container doc-editor (max-width:960px) {
+  .doc-workspace {
+    padding: 14px;
+  }
+}
+@container doc-editor (max-width:740px) {
+  .doc-outline {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    background: var(--doc-surface);
+    width: 230px;
+    box-shadow: var(--doc-popover-shadow);
+  }
+  .doc-status {
+    height: 30px;
+    padding-inline: 10px;
+  }
+  .doc-workspace {
+    padding: 4px;
+  }
+  .doc-sheet[data-paper='full'] {
+    padding: 16px 16px 16px 36px;
+  }
+}

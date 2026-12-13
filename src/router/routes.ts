@@ -287,6 +287,16 @@ export const previewRouteGroups: PreviewRouteGroup[] = [
         })
       },
       {
+        path: 'document-editor',
+        name: 'FormDocumentEditor',
+        component: () => import('@/views/form/DocumentEditorView.vue'),
+        meta: {
+          title: '文档编辑器',
+          description: '样式库、块编辑与受限 HTML 文档',
+          inHomeLayout: false
+        }
+      },
+      {
         path: 'editor-tiptap',
         name: 'FormEditorTiptap',
         component: () => import('@/views/form/EditorTiptapView.vue'),

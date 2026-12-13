@@ -9,7 +9,8 @@
     />
   </div> -->
   <el-config-provider :locale="localeElement">
-    <div class="mx-auto max-w-[2560px] w-full px-4 py-4 lg:px-6">
+    <RouterView v-if="$route.meta.inHomeLayout === false" />
+    <div v-else class="mx-auto max-w-[2560px] w-full px-4 py-4 lg:px-6">
       <div class="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <LayoutNav class="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]" />
         <LayoutMain>
@@ -21,7 +22,7 @@
         </LayoutMain>
       </div>
     </div>
-    <PerfPanel />
+    <PerfPanel v-if="$route.meta.inHomeLayout !== false" />
   </el-config-provider>
 </template>
 

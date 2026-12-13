@@ -1,0 +1,167 @@
+/* Only components that opt in receive control styling. The title slot and prose are separate. */
+.theme {
+  color-scheme: light;
+  --doc-surface: #fff;
+  --doc-canvas: #efefef;
+  --doc-ink: #252628;
+  --doc-muted: #626d80;
+  --doc-line: #dedfe1;
+  --doc-accent: #2860df;
+  --doc-hover: #f1f3f7;
+  --doc-selected: #eaf1ff;
+  --doc-danger: #c33232;
+  --doc-danger-hover: #fff1f1;
+  --doc-control: 28px;
+  --doc-icon: 16px;
+  --doc-radius: 5px;
+  --doc-popover-shadow: 0 3px 12px rgb(26 39 64 / 10%);
+  --doc-paper-shadow: 0 1px 5px rgb(34 53 86 / 7%);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px;
+  flex: none;
+}
+.divider {
+  flex: none;
+  width: 1px;
+  height: 17px;
+  margin-inline: 7px;
+  background: var(--doc-line);
+}
+.icon {
+  flex: none;
+  font-size: var(--doc-icon);
+}
+
+.button,
+.select {
+  box-sizing: border-box;
+  flex: none;
+  height: var(--doc-control);
+  padding: 0 6px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--doc-radius);
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button {
+  appearance: none;
+  min-width: var(--doc-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.button:where(:enabled):hover,
+.select:where(:enabled):hover {
+  background: var(--doc-hover);
+}
+.button:is([aria-pressed='true'], [aria-current='true'], [aria-expanded='true']) {
+  color: var(--doc-accent);
+  background: var(--doc-selected);
+}
+.button:disabled,
+.select:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.button:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--doc-accent);
+  outline-offset: -2px;
+}
+.select {
+  appearance: auto;
+  padding-inline: 5px;
+}
+@container doc-editor (max-width: 650px) {
+  .group {
+    gap: 1px;
+  }
+  .divider {
+    margin-inline: 3px;
+  }
+}
+.field {
+  box-sizing: border-box;
+  border: 1px solid var(--doc-line);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px;
+}
+.field:focus {
+  outline: 1px solid var(--doc-accent);
+}
+.button.primary {
+  background: var(--doc-accent);
+  color: white;
+  padding-inline: 16px;
+}
+.button.primary:hover {
+  background: #174fc8;
+}
+.button.item {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding-inline: 10px;
+}
+.button.item:hover {
+  background: var(--doc-hover);
+}
+.sidePanel {
+  flex: none;
+  box-sizing: border-box;
+  width: min(294px, 95cqi);
+  background: #f7f7f7;
+  border: 1px solid var(--doc-line);
+  border-radius: 9px;
+  margin: 8px 8px 8px 0;
+}
+@container doc-editor (max-width:920px) {
+  .sidePanel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    box-shadow: var(--doc-popover-shadow);
+  }
+}
+.number {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 6px;
+}
+.preview {
+  border-radius: 6px;
+  padding: 10px;
+  background: var(--doc-surface);
+  border: 1px solid var(--doc-line);
+  overflow: auto;
+  max-height: 170px;
+  overflow-wrap: anywhere;
+}
+.panelLabel {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+}
+.danger {
+  color: var(--doc-danger);
+}
