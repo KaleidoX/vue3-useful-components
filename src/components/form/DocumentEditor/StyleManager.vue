@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { Template } from './protocol'
 import { tagOf } from './protocol'
-import { styleOptions, applyStyle, paragraphs } from './selection'
+import { paragraphStyle, styleOptions, applyStyle, paragraphs } from './selection'
 import StyleChoice from './StyleChoice.vue'
 import ToolButton from './ToolButton.vue'
 import ui from './controls.module.css'
@@ -12,7 +12,7 @@ const emit = defineEmits<{ edit: [style: Template]; close: [] }>()
 const query = ref('')
 const showAll = ref(true)
 const options = computed(() => styleOptions(props.editor, props.styles))
-const current = computed(() => paragraphs(props.editor)[0]?.node)
+const current = computed(() => paragraphs(props.editor)[0])
 const choices = computed(() =>
   props.styles
     .map((sample) => ({ sample, item: options.value.find((o) => o.s === sample) }))
@@ -22,14 +22,12 @@ const choices = computed(() =>
     .sort((a, b) => (a.item?.rank ?? 20) - (b.item?.rank ?? 20))
 )
 function create() {
-  const node = current.value
-  if (!node) return
+  if (!current.value) return
+  const { node } = current.value
   const e = props.editor
   const tag = tagOf(node)
-  const base = props.styles.find(
-    (s) => s.tag === tag && s.id === (node.attrs['data-style'] ?? (tag === 'p' ? 'body' : 'title'))
-  )
-  const css = { ...base?.css, ...node.attrs.paragraphFormat }
+  const inherited = paragraphStyle(e, current.value, props.styles)
+  const css = { ...inherited?.css, ...node.attrs.paragraphFormat }
   for (const [key, value] of Object.entries(e.getAttributes('format'))) if (value) css[key] = value
   if (e.isActive('bold')) css.fontWeight = 700
   if (e.isActive('italic')) css.fontStyle = 'italic'
@@ -39,7 +37,7 @@ function create() {
     id: 'style-' + crypto.randomUUID(),
     label: '',
     css,
-    latinFont: e.getAttributes('format').fontFamily ? undefined : base?.latinFont,
+    latinFont: e.getAttributes('format').fontFamily ? undefined : inherited?.latinFont,
     userDefined: true
   })
 }

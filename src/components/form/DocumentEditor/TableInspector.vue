@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { tableTarget, applyTable } from './tableSettings'
+import { bodyAt } from './selection'
 import { fillModes, fillColors, fillAt, type Zone } from './tableAppearance'
 import TableText from './TableText.vue'
 import TableBorders from './TableBorders.vue'
@@ -12,13 +13,16 @@ import { readLength } from './measure'
 
 import DocumentSettingsPanel from './DocumentSettingsPanel.vue'
 import ui from './controls.module.css'
-const props = defineProps<{ editor: Editor; body: Template }>()
+const props = defineProps<{ editor: Editor; body: Template; styles: Template[] }>()
 const guides = defineModel<boolean>('guides', { required: true })
 const showGuides = ref(guides.value)
 const tabs = { table: '整表', head: '表头', body: '表中正文' }
 const tab = ref<'table' | Zone>('table')
 const emit = defineEmits<{ close: [] }>()
 const target = tableTarget(props.editor)
+const tableBody = computed(() =>
+  bodyAt(props.editor.state.doc.resolve(target.pos + 1), props.body, props.styles)
+)
 const patch = reactive<Record<string, string | null>>({})
 const borders = ref<Record<string, string | null>>({})
 const changes = computed(() => ({ ...patch, ...borders.value }))
@@ -69,7 +73,7 @@ function save() {
     @close="emit('close')"
   >
     <template #preview>
-      <TablePreview :attrs="attrs" :body="body" :guides="showGuides" />
+      <TablePreview :attrs="attrs" :body="tableBody" :guides="showGuides" />
     </template>
     <template #navigation>
       <div class="doc-tabs">
@@ -148,7 +152,7 @@ function save() {
       :key="tab"
       :zone="tab"
       :attrs="attrs"
-      :body="body"
+      :body="tableBody"
       @patch="update"
     />
   </DocumentSettingsPanel>

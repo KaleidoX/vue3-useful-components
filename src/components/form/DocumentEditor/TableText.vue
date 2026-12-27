@@ -3,6 +3,7 @@ import { computed, type CSSProperties } from 'vue'
 import type { Attrs } from '@tiptap/pm/model'
 import type { Template } from './protocol'
 import CharacterFields from './CharacterFields.vue'
+import ParagraphSpacing from './ParagraphSpacing.vue'
 import AlignmentMenu from './AlignmentMenu.vue'
 import { zoneText, zoneKey, textFields, type Zone, type TextField } from './tableAppearance'
 import { lineLabel, lineSpacings } from './formatting'
@@ -25,7 +26,7 @@ function reset() {
 }
 </script>
 <template>
-  <small>{{ label }}未设置的文字属性跟随文档正文。</small>
+  <small>{{ label }}的段前、段后留空时继承表格样式，表格未设置时跟随正文。</small>
   <CharacterFields
     :draft="draft"
     :prefix="label"
@@ -45,6 +46,7 @@ function reset() {
       <option v-for="n in lineSpacings" :key="n" :value="n">{{ lineLabel(n) }}</option>
     </select></label
   >
+  <ParagraphSpacing :value="own" :prefix="label" :inherited="body.css" @patch="patch" />
   <div class="doc-align">
     <AlignmentMenu
       :label="label + '水平对齐'"

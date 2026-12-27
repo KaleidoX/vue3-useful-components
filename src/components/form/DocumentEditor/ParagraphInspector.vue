@@ -1,30 +1,30 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
-import { templateCSS, tagOf, type Template } from './protocol'
+import { templateCSS, type Template } from './protocol'
 import type { ParagraphFormat } from './formatting'
-import { paragraphs, setParagraphs } from './selection'
+import { paragraphStyle, paragraphs, setParagraphs } from './selection'
 import ParagraphFields from './ParagraphFields.vue'
 import DocumentSettingsPanel from './DocumentSettingsPanel.vue'
 import ui from './controls.module.css'
 const props = defineProps<{ editor: Editor; styles: Template[] }>()
 const emit = defineEmits<{ close: [] }>()
 const targets = paragraphs(props.editor)
-const first = targets[0]?.node
-const base = first
-  ? props.styles.find(
-      (s) =>
-        s.tag === tagOf(first) &&
-        s.id === (first.attrs['data-style'] ?? (first.type.name === 'paragraph' ? 'body' : 'title'))
-    )
-  : undefined
-const original = targets[0]?.node.attrs.paragraphFormat
+const first = targets[0]
+const base = first && paragraphStyle(props.editor, first, props.styles)
+const inherited = base ? templateCSS(base) : {}
+const original = first?.node.attrs.paragraphFormat
 const reset = ref(false)
 const patch = ref<ParagraphFormat>({})
 const value = computed(() => ({
-  ...(base ? templateCSS(base) : {}),
+  ...inherited,
   ...(reset.value ? {} : original),
   ...patch.value
+}))
+const preview = computed(() => ({
+  ...value.value,
+  marginTop: value.value.marginTop ?? inherited.marginTop,
+  marginBottom: value.value.marginBottom ?? inherited.marginBottom
 }))
 function clear() {
   reset.value = true
@@ -45,7 +45,7 @@ function save() {
   >
     <template #preview
       ><div :class="ui.preview">
-        <div :style="value">{{ first?.textContent.slice(0, 45) || '段落格式预览' }}</div>
+        <div :style="preview">{{ first?.node.textContent.slice(0, 45) || '段落格式预览' }}</div>
       </div></template
     >
     <small>{{

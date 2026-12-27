@@ -31,9 +31,11 @@ const table = computed(() => isInTable(props.editor.state))
 const image = computed(() => props.editor.isActive('image'))
 const code = computed(() => props.editor.isActive('codeBlock'))
 const options = computed(() => styleOptions(props.editor, props.styles))
-const objectStyles = computed(() =>
-  options.value.filter((o) => o.s.tag === (image.value ? 'img' : code.value ? 'pre' : 'table'))
-)
+const gallery = computed(() => {
+  if (image.value || code.value)
+    return options.value.filter((o) => o.s.tag === (image.value ? 'img' : 'pre'))
+  return options.value
+})
 const textStyle = computed(
   () => options.value.find(({ active, targets }) => active && targets[0]?.node.isTextblock)?.s.css
 )
@@ -76,17 +78,16 @@ const textStyle = computed(
       <div class="doc-commands">
         <HistoryButtons v-if="!small" />
 
+        <StyleGallery
+          v-if="gallery.length"
+          :editor="editor"
+          :options="gallery"
+          @manage="emit('manage', $event)"
+        />
         <template v-if="!image && !code && !table">
-          <StyleGallery :editor="editor" :options="options" @manage="emit('manage', $event)" />
           <span :class="ui.divider" />
           <FormatTools :base="textStyle" class="doc-wide" section="font" :editor="editor" />
         </template>
-        <StyleGallery
-          v-else-if="objectStyles.length"
-          :editor="editor"
-          :options="objectStyles"
-          @manage="emit('manage', $event)"
-        />
         <template v-if="!image && !code">
           <TextTools :base="textStyle" :compact="small" :editor="editor" />
           <span :class="ui.divider"
@@ -123,7 +124,7 @@ const textStyle = computed(
           <SelectionTools
             v-else
             :small="small"
-            @settings="emit('settings', 'table')"
+            @settings="emit('settings', $event)"
             :editor="editor"
             :table="table && !image && !code"
           />

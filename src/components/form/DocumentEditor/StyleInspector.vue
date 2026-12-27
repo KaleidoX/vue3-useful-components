@@ -4,13 +4,31 @@ import { type Template, templateCSS } from './protocol'
 import CharacterFields from './CharacterFields.vue'
 import DocumentSettingsPanel from './DocumentSettingsPanel.vue'
 import ParagraphFields from './ParagraphFields.vue'
+import ParagraphSpacing from './ParagraphSpacing.vue'
 import ui from './controls.module.css'
 const props = defineProps<{ initial: Template; styles: Template[]; canReset: boolean }>()
 const emit = defineEmits<{ cancel: []; close: []; save: [style: Template]; remove: [] }>()
 const draft = ref({ ...props.initial.css })
+const paragraph = /^(p|h[1-6])$/.test(props.initial.tag)
+const container = !paragraph && !['pre', 'img', 'hr'].includes(props.initial.tag)
+const spacing = ref({ ...props.initial.paragraphSpacing })
 const latinFont = ref(props.initial.latinFont)
 const preview = computed(() => templateCSS({ css: draft.value, latinFont: latinFont.value }))
 const name = ref(props.initial.label)
+function save() {
+  const style = {
+    ...props.initial,
+    label: name.value.trim(),
+    latinFont: latinFont.value,
+    css: { ...draft.value }
+  }
+  if (container) {
+    const { marginTop, marginBottom } = spacing.value
+    if (marginTop == null && marginBottom == null) delete style.paragraphSpacing
+    else style.paragraphSpacing = { marginTop, marginBottom }
+  }
+  emit('save', style)
+}
 const creating = !props.styles.some((s) => s.id === props.initial.id && s.tag === props.initial.tag)
 const duplicate = computed(() =>
   props.styles.some(
@@ -31,12 +49,12 @@ const confirmButton = ref<HTMLButtonElement>()
     :disabled="!name.trim() || (initial.userDefined && duplicate)"
     @cancel="emit('cancel')"
     @close="emit('close')"
-    @confirm="emit('save', { ...initial, label: name.trim(), latinFont, css: { ...draft } })"
+    @confirm="save"
   >
     <template #preview
       ><div :class="ui.preview">
         <small>这是一段正文</small>
-        <div :style="preview">Aa 123 样式示例文本</div>
+        <div :style="[preview, spacing]">Aa 123 样式示例文本</div>
         <small>这是一段正文</small>
       </div></template
     >
@@ -57,11 +75,12 @@ const confirmButton = ref<HTMLButtonElement>()
       @patch="Object.assign(draft, $event)"
       @latin="latinFont = $event"
     />
-    <ParagraphFields
-      v-if="/^(p|h[1-6])$/.test(initial.tag)"
-      :value="draft"
-      @patch="Object.assign(draft, $event)"
-    />
+    <ParagraphFields v-if="paragraph" :value="draft" @patch="Object.assign(draft, $event)" />
+    <template v-else-if="container">
+      <strong>内部正文段落间距</strong>
+      <ParagraphSpacing :value="spacing" @patch="Object.assign(spacing, $event)" />
+      <small>留空时继承上级设置。单独设置的段落间距优先。</small>
+    </template>
     <small>{{
       creating ? '创建后可从样式列表套用。' : '确认后应用到所有使用此样式的内容。'
     }}</small>

@@ -1,14 +1,40 @@
 /* ProseMirror owns this DOM. Keep generated-node selectors inside the content host. */
 .doc-prose :deep(.tiptap) {
   outline: none;
-  display: flow-root;
   min-height: 52vh;
   font-size: 16px;
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
+/* Keep paragraph spacing additive instead of collapsing sibling margins. */
+.doc-prose :deep(.tiptap),
+.doc-prose :deep(.tiptap blockquote),
+.doc-prose :deep(.tiptap .doc-blocks) {
+  display: flex;
+  flex-direction: column;
+}
+.doc-prose :deep(.tiptap hr) {
+  margin-inline: 0;
+}
 .doc-prose :deep(.tiptap p) {
-  margin: 0.55em 0;
+  --doc-before: 0.55em;
+  --doc-after: 0.55em;
+  margin: var(--doc-before) 0 var(--doc-after);
+}
+/* Split the default gap between paragraphs. Headings supply their own gap. */
+.doc-prose :deep(.tiptap p + p),
+.doc-prose :deep(.tiptap li + li > .doc-blocks > p:first-child) {
+  --doc-before: 0.275em;
+}
+.doc-prose :deep(.tiptap p:has(+ p)),
+.doc-prose :deep(.tiptap li:has(+ li) > .doc-blocks > p:last-child) {
+  --doc-after: 0.275em;
+}
+.doc-prose :deep(.tiptap :is(h1, h2, h3, h4, h5, h6) + p) {
+  --doc-before: 0;
+}
+.doc-prose :deep(.tiptap p:has(+ :is(h1, h2, h3, h4, h5, h6))) {
+  --doc-after: 0;
 }
 .doc-prose :deep(.tiptap :is(h1, h2, h3, h4, h5, h6)) {
   font-weight: 700;
@@ -155,5 +181,6 @@
 }
 
 .doc-prose :deep(.tiptap > :first-child) {
+  --doc-before: 0;
   margin-top: 0;
 }

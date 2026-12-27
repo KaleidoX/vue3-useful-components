@@ -176,6 +176,49 @@ it('在空光标插入链接后保留地址和显示文字', async () => {
   ])
 })
 
+it.each([
+  ['无序列表', 'ul', '<ul><li><p>甲</p><p>乙</p></li></ul>'],
+  ['有序列表', 'ol', '<ol start="3"><li><p>甲</p></li><li><p>乙</p></li></ol>'],
+  ['表格', 'table', cell('<p>甲</p><p>乙</p>')]
+])('修改%s样式的段间距只更新模板，零值和小数磅能回读', async (label, tag, modelValue) => {
+  const wrapper = mount(DocumentEditor, { attachTo: document.body, props: { modelValue } })
+  cleanups.push(() => wrapper.unmount())
+  await flushPromises()
+  const click = (name: string) => wrapper.get('button[aria-label="' + name + '"]').trigger('click')
+  const field = (name: string) => wrapper.get<HTMLInputElement>('input[aria-label="' + name + '"]')
+  await click('展开样式库')
+  await click('修改' + label)
+  await field('段前').setValue('0')
+  await field('段后').setValue('4.5')
+  await wrapper.get('form[aria-label="修改样式"]').trigger('submit')
+  expect(wrapper.emitted('update:styles')?.at(-1)?.[0]).toMatchObject([
+    { tag, paragraphSpacing: { marginTop: '0px', marginBottom: '6px' } }
+  ])
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  await click('关闭样式管理')
+  if (tag === 'table') await click('段落设置')
+  else {
+    await click('行距和段落设置')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '段落设置…')!
+      .trigger('click')
+  }
+  expect(field('段前').element.value).toBe('0')
+  expect(field('段后').element.value).toBe('4.5')
+})
+
+it('表格分区间距独立保存，过滤非法尺寸并在 HTML 重建后保留直接格式', () => {
+  const html = open(
+    '<table data-head-margin-top="0px" data-body-margin-bottom="8px" data-body-margin-top="-1px" data-head-margin-bottom="auto"><tr><th>标题</th></tr><tr><td><p style="margin-bottom: 2px">正文</p></td></tr></table>'
+  ).getHTML()
+  expect(html).toContain('data-head-margin-top="0px"')
+  expect(html).toContain('data-body-margin-bottom="8px"')
+  expect(html).not.toMatch(/data-body-margin-top|data-head-margin-bottom/)
+  expect(html).toContain('margin-bottom: 2px')
+  expect(open(html).getHTML()).toBe(html)
+})
+
 it('段落设置允许取消，确认时保留原有格式和行内标记', async () => {
   const wrapper = mount(DocumentEditor, {
     attachTo: document.body,

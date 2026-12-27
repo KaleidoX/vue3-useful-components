@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { type ParagraphFormat, lineLabel, lineSpacings } from './formatting'
 import { readLength, pixels } from './measure'
 import AlignmentButtons from './AlignmentButtons.vue'
+import ParagraphSpacing from './ParagraphSpacing.vue'
 import ui from './controls.module.css'
 const props = defineProps<{ value: ParagraphFormat }>()
 const emit = defineEmits<{ patch: [value: ParagraphFormat] }>()
@@ -12,10 +13,6 @@ const mode = computed(() => (indent.value < 0 ? 'hanging' : indent.value > 0 ? '
 const fields = [
   ['marginInlineStart', '文本之前'],
   ['marginInlineEnd', '文本之后']
-] as const
-const spacing = [
-  ['marginTop', '段前'],
-  ['marginBottom', '段后']
 ] as const
 function amount(e: Event) {
   const el = e.target as HTMLInputElement
@@ -120,21 +117,7 @@ function line(e: Event) {
         />磅</span
       ></label
     >
-    <label v-for="[key, label] in spacing" :key="key"
-      >{{ label
-      }}<span :class="ui.number"
-        ><input
-          :aria-label="label"
-          :class="ui.field"
-          type="number"
-          min="0"
-          step="any"
-          placeholder="默认"
-          :value="readLength(value[key], 'pt')"
-          @input="units(key, $event, 'pt')"
-        />磅</span
-      ></label
-    >
+    <ParagraphSpacing :value="value" @patch="emit('patch', $event)" />
   </div>
 </template>
 <style scoped>

@@ -1,8 +1,9 @@
 import type { ParagraphFormat } from './formatting'
 import type { Transaction } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
-import type { Node } from '@tiptap/pm/model'
-import { tagOf, type Template } from './protocol'
+import type { Node, ResolvedPos } from '@tiptap/pm/model'
+import { defaultStyleId, styleFor, tagOf, type Template } from './protocol'
+import { zoneText } from './tableAppearance'
 import { NodeSelection } from '@tiptap/pm/state'
 export function selectionBlocks(editor: Editor) {
   const selection = editor.state.selection
@@ -27,6 +28,32 @@ function textTargets(editor: Editor) {
 }
 export function paragraphs(e: Editor) {
   return textTargets(e).filter(({ node }) => ['paragraph', 'heading'].includes(node.type.name))
+}
+// Resolve the same per-property inheritance as the editor CSS for the settings panels.
+export function bodyAt(at: ResolvedPos, body: Template, styles: Template[]): Template {
+  const css = { ...body.css }
+  let latinFont = body.latinFont
+  let cell
+  for (let d = 1; d <= at.depth; d++) {
+    const node = at.node(d)
+    if (node.type.name === 'tableHeader' || node.type.name === 'tableCell') {
+      cell = zoneText(at.node(d - 2).attrs, node.type.name === 'tableHeader' ? 'head' : 'body')
+    }
+    const spacing = styleFor(node, styles)?.paragraphSpacing
+    if (spacing?.marginTop != null) css.marginTop = spacing.marginTop
+    if (spacing?.marginBottom != null) css.marginBottom = spacing.marginBottom
+  }
+  if (cell) {
+    const { latinFont: latin, ...overrides } = cell
+    latinFont = latin ?? latinFont
+    Object.assign(css, overrides)
+  }
+  return { ...body, css, latinFont }
+}
+export function paragraphStyle(editor: Editor, target: Target, styles: Template[]) {
+  const base = styleFor(target.node, styles)
+  if (base?.tag !== 'p' || base.id !== 'body') return base
+  return bodyAt(editor.state.doc.resolve(target.pos), base, styles)
 }
 export function formatParagraph(
   tr: Transaction,
@@ -68,7 +95,7 @@ export function styleOptions(editor: Editor, styles: Template[]) {
       const targets = container ? [container] : text
       if (!targets.length || !targets.every((t) => allows(editor, t, s))) return []
       const heading = /^h[1-6]$/.test(s.tag)
-      const base = heading ? 'title' : s.tag === 'p' ? 'body' : null
+      const base = defaultStyleId(s.tag)
       const active = targets.every(
         ({ node }) => tagOf(node) === s.tag && (node.attrs['data-style'] ?? base) === s.id
       )
@@ -90,7 +117,10 @@ export function applyStyle(
   const tr = e.state.tr
   for (const { node, pos } of targets) {
     if (tagOf(node) === s.tag) {
-      if (!active || !node.isTextblock) tr.setNodeAttribute(pos, 'data-style', active ? null : s.id)
+      if (node.isTextblock && active) continue
+      const clear = !node.isTextblock && (active || s.id === defaultStyleId(s.tag))
+      const id = clear ? null : s.id
+      if (node.attrs['data-style'] !== id) tr.setNodeAttribute(pos, 'data-style', id)
     } else {
       const heading = s.tag !== 'p'
       tr.setNodeMarkup(pos, e.schema.nodes[heading ? 'heading' : 'paragraph'], {

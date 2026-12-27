@@ -5,14 +5,14 @@ import { useElementSize } from '@vueuse/core'
 import { readLength } from './measure'
 import type { Editor } from '@tiptap/vue-3'
 import { languages, languageOf } from './syntax'
-import { selectionBlocks } from './selection'
+import { paragraphs, selectionBlocks } from './selection'
 import ImageTools from './ImageTools.vue'
 import { CellSelection } from '@tiptap/pm/tables'
 import CellTools from './CellTools.vue'
 import CommandPanel from './CommandPanel.vue'
 import TextEntry from './TextEntry.vue'
 import ToolButton from './ToolButton.vue'
-defineEmits<{ settings: [] }>()
+defineEmits<{ settings: [panel: 'paragraph' | 'table'] }>()
 const props = defineProps<{ editor: Editor; table: boolean; small: boolean }>()
 const media = computed(() =>
   selectionBlocks(props.editor).find((t) => ['table', 'image'].includes(t.node.type.name))
@@ -49,9 +49,16 @@ function setCaption(value: string) {
     </template>
     <ToolButton
       v-if="table"
+      label="段落设置"
+      icon="i-lucide:pilcrow"
+      :disabled="!paragraphs(editor).length"
+      @click="$emit('settings', 'paragraph')"
+    />
+    <ToolButton
+      v-if="table"
       label="表格设置"
       icon="i-lucide:table-properties"
-      @click="$emit('settings')"
+      @click="$emit('settings', 'table')"
       ><span class="doc-label">表格设置</span></ToolButton
     >
     <CommandPanel

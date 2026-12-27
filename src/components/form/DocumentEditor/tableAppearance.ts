@@ -13,6 +13,7 @@ export const fillModes = {
 export const fillColors = ['#acd7ff', '#c8e9a6', '#b0b8c4', '#ffe59b', '#dbd1e2']
 export const horizontal = { left: '左对齐', center: '居中', right: '右对齐', justify: '两端对齐' }
 export const vertical = { top: '顶端对齐', middle: '垂直居中', bottom: '底端对齐' }
+const spacing = /^\d+(?:\.\d{1,4})?px$/
 export const textRules = {
   fontFamily: /^[a-zA-Z0-9\u4e00-\u9fff -]{1,64}$/,
   latinFont: /^[a-zA-Z0-9 -]{1,64}$/,
@@ -23,6 +24,8 @@ export const textRules = {
   color: /^#[\da-f]{6}$/i,
   backgroundColor: /^#[\da-f]{6}$/i,
   lineHeight: /^(1|1\.25|1\.5|1\.75|2|2\.5|3)$/,
+  marginTop: spacing,
+  marginBottom: spacing,
   textAlign: /^(left|center|right|justify)$/,
   verticalAlign: /^(top|middle|bottom)$/
 }
@@ -84,6 +87,12 @@ export function cellVariables(
   return values
 }
 
+const cellDefaults: Partial<Record<TextField, string>> = {
+  textDecoration: 'none',
+  marginTop: 'var(--doc-before, 0.55em)',
+  marginBottom: 'var(--doc-after, 0.55em)'
+}
+
 // Apply the current body template first. Missing table properties remain live when the template changes.
 export function cellTextCSS(body: CSSProperties, latinFont?: string) {
   const style: CSSProperties = {}
@@ -95,7 +104,7 @@ export function cellTextCSS(body: CSSProperties, latinFont?: string) {
       key === 'fontFamily'
     )
       continue
-    const fallback = body[key] || (key === 'textDecoration' ? 'none' : 'inherit')
+    const fallback = body[key] ?? cellDefaults[key] ?? 'inherit'
     const value = 'var(--cell-' + key + ', ' + fallback + ')'
     Object.assign(style, { [key]: value })
   }

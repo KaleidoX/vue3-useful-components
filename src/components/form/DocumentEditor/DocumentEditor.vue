@@ -308,6 +308,7 @@ function convert(type: string) {
       <TableInspector
         v-if="panel === 'table'"
         :body="bodyStyle"
+        :styles="styles"
         v-model:guides="guides"
         :editor="editor"
         @close="closePanel"

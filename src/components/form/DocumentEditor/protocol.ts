@@ -2,7 +2,14 @@ import { Extension, Mark, Node as TipNode } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Plugin, TextSelection } from '@tiptap/pm/state'
-import { DOMParser as SchemaParser, Fragment, Slice, type Node } from '@tiptap/pm/model'
+import {
+  DOMParser as SchemaParser,
+  DOMSerializer,
+  Fragment,
+  Slice,
+  type Node
+} from '@tiptap/pm/model'
+import type { NodeViewConstructor } from '@tiptap/pm/view'
 import { isInTable } from '@tiptap/pm/tables'
 import type { CSSProperties } from 'vue'
 import { paragraphAttribute, tableAttributes, cellAttributes } from './formatting'
@@ -19,6 +26,8 @@ export interface Template {
   label: string
   css: CSSProperties
   latinFont?: string
+  /** Spacing of body paragraphs inside a container, independent of its own margins. */
+  paragraphSpacing?: Pick<CSSProperties, 'marginTop' | 'marginBottom'>
 }
 export const chineseFonts = ['宋体', '黑体', '微软雅黑', '楷体', '仿宋', '苹方']
 export const latinFonts = [
@@ -40,6 +49,18 @@ export function templateCSS({
     fontFamily: [JSON.stringify(latinFont), css.fontFamily || 'system-ui'].join(', ')
   }
 }
+// Keep native list markers and table cells. Only the editor needs a flex container
+// around their blocks, so the wrapper stays out of saved and copied HTML.
+const blockContainer: NodeViewConstructor = (node, view) => {
+  const doc = view.dom.ownerDocument
+  const rendered = DOMSerializer.renderSpec(doc, node.type.spec.toDOM!(node))
+  if (!rendered.contentDOM || node.inlineContent) return rendered
+  const contentDOM = doc.createElement('div')
+  contentDOM.className = 'doc-blocks'
+  rendered.contentDOM.append(contentDOM)
+  return { dom: rendered.dom, contentDOM }
+}
+
 export interface CustomTag {
   tag: string
   label: string
@@ -67,6 +88,16 @@ export function tagOf(node: Node) {
   if (node.type.name === 'heading') return 'h' + node.attrs.level
   return Object.keys(blocks).find((tag) => blocks[tag] === node.type.name) ?? node.type.name
 }
+export function defaultStyleId(tag: string) {
+  if (tag === 'p') return 'body'
+  if (/^h[1-6]$/.test(tag)) return 'title'
+  if (['ul', 'ol', 'blockquote', 'table'].includes(tag)) return 'default'
+}
+export function styleFor(node: Node, styles: Template[]) {
+  const tag = tagOf(node)
+  const id = node.attrs['data-style'] ?? defaultStyleId(tag)
+  return styles.find((s) => s.tag === tag && s.id === id)
+}
 export function library(styles: Template[] = [], tags: CustomTag[] = []) {
   const builtins: Template[] = [
     { tag: 'p', id: 'body', label: '正文', css: { fontSize: pixels(12, 'pt') } },
@@ -82,6 +113,10 @@ export function library(styles: Template[] = [], tags: CustomTag[] = []) {
       label: '注释',
       css: { fontSize: pixels(10.5, 'pt'), color: '#67768b' }
     },
+    { tag: 'ul', id: 'default', label: '无序列表', css: {} },
+    { tag: 'ol', id: 'default', label: '有序列表', css: {} },
+    { tag: 'blockquote', id: 'default', label: '引用', css: {} },
+    { tag: 'table', id: 'default', label: '表格', css: {} },
     ...headings.flatMap((level) => [
       {
         tag: 'h' + level,
@@ -236,6 +271,12 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
       return [
         new Plugin({
           props: {
+            nodeViews: {
+              listItem: blockContainer,
+              tableCell: blockContainer,
+              tableHeader: blockContainer,
+              ...Object.fromEntries(custom.map((type) => [type.name, blockContainer]))
+            },
             decorations: tableDecorations,
             transformPastedHTML: (html, view) => prepare(html, isInTable(view.state)),
             handleDOMEvents: {
