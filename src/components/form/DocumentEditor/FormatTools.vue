@@ -4,8 +4,7 @@ import type { Editor } from '@tiptap/vue-3'
 import { computed, type CSSProperties } from 'vue'
 import { applyTextAttribute } from './colors'
 import ColorButton from './ColorButton.vue'
-import { chineseFonts, latinFonts } from './protocol'
-import FontSizeField from './FontSizeField.vue'
+import FontPicker from './FontPicker.vue'
 import { lineLabel, lineSpacings } from './formatting'
 import { formatParagraph, paragraphs, setParagraphs } from './selection'
 import AlignmentButtons from './AlignmentButtons.vue'
@@ -20,12 +19,6 @@ const props = defineProps<{
 const attributes = computed(() => props.editor.getAttributes('format'))
 const font = computed(() => attributes.value.fontFamily || props.base?.fontFamily || '')
 const size = computed(() => attributes.value.fontSize || props.base?.fontSize || '')
-const fonts = computed(() =>
-  Array.from(new Set([...chineseFonts, ...latinFonts, font.value].filter(Boolean)))
-)
-function select(event: Event) {
-  return (event.target as HTMLInputElement).value
-}
 const emit = defineEmits<{ paragraph: [] }>()
 const targets = computed(() => paragraphs(props.editor))
 const current = computed(() => ({ ...props.base, ...targets.value[0]?.node.attrs.paragraphFormat }))
@@ -58,20 +51,16 @@ function settings(dismiss: () => void) {
 <template>
   <div :class="[ui.group, { 'doc-expanded-tools': section === 'all' }]">
     <template v-if="section === 'font' || section === 'all'">
-      <select
-        :class="ui.select"
+      <FontPicker
+        kind="font"
+        label="字体"
         :disabled="!editor.can().toggleBold()"
         :value="font"
-        aria-label="字体"
-        class="doc-font"
-        @change="applyTextAttribute(editor, 'fontFamily', select($event) || undefined)"
-      >
-        <option value="">默认字体</option>
-        <option v-for="f in fonts" :key="f">
-          {{ f }}
-        </option>
-      </select>
-      <FontSizeField
+        @change="applyTextAttribute(editor, 'fontFamily', $event || undefined)"
+      />
+      <FontPicker
+        kind="size"
+        label="字号"
         :value="size"
         :disabled="!editor.can().toggleBold()"
         @change="applyTextAttribute(editor, 'fontSize', $event)"
@@ -104,6 +93,7 @@ function settings(dismiss: () => void) {
         @change="setParagraphs(editor, { textAlign: $event })"
       />
       <CommandPanel
+        layout="toolbar"
         :editor="editor"
         label="行距和段落设置"
         icon="i-lucide:list-chevrons-up-down"
@@ -138,12 +128,14 @@ function settings(dismiss: () => void) {
         :aria-pressed="editor.isActive('orderedList')"
         @click="editor.chain().focus().toggleOrderedList().run()"
       />
-      <span :class="ui.divider" aria-hidden="true" /><ToolButton
-        :disabled="inList ? !editor.can().sinkListItem('listItem') : !targets.length"
-        label="增加缩进"
-        icon="i-lucide:indent-increase"
-        @click="indent(1)"
-      />
+      <div class="doc-indent-start">
+        <span :class="ui.divider" aria-hidden="true" /><ToolButton
+          :disabled="inList ? !editor.can().sinkListItem('listItem') : !targets.length"
+          label="增加缩进"
+          icon="i-lucide:indent-increase"
+          @click="indent(1)"
+        />
+      </div>
       <ToolButton
         :disabled="
           inList
@@ -170,15 +162,19 @@ function settings(dismiss: () => void) {
   </div>
 </template>
 <style scoped>
-.doc-font {
-  width: 98px;
-  text-overflow: ellipsis;
-}
-
 .doc-expanded-tools {
   width: 240px;
   flex-wrap: wrap;
   gap: 5px;
   padding: 5px;
+}
+.doc-expanded-tools > .doc-inline-open {
+  flex-basis: 100%;
+  justify-items: start;
+}
+.doc-indent-start {
+  display: flex;
+  align-items: center;
+  gap: inherit;
 }
 </style>

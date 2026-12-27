@@ -104,6 +104,7 @@ async function insertImage() {
 <template>
   <div :class="[ui.group, 'doc-quick']" role="group" aria-label="插入内容">
     <CommandPanel
+      layout="menu"
       label="插入表格"
       icon="i-lucide:table"
       :disabled="isInTable(editor.state)"
@@ -118,7 +119,10 @@ async function insertImage() {
             :key="index"
             type="button"
             :aria-label="Math.floor(index / 8) + 1 + ' 行 ' + ((index % 8) + 1) + ' 列'"
-            :class="{ 'doc-lit': index % 8 < cols && Math.floor(index / 8) < rows }"
+            :class="[
+              ui.nativeControl,
+              { 'doc-lit': index % 8 < cols && Math.floor(index / 8) < rows }
+            ]"
             @mouseenter="grid = index"
             @focus="grid = index"
             @click="insertTable(index)"
@@ -128,6 +132,7 @@ async function insertImage() {
     </CommandPanel>
     <ToolButton
       v-if="upload"
+      layout="menu"
       label="图片"
       icon="i-lucide:image"
       :disabled="busy"
@@ -142,6 +147,7 @@ async function insertImage() {
       @change="insertImage"
     />
     <CommandPanel
+      layout="menu"
       :editor="editor"
       label="链接"
       icon="i-lucide:link"
@@ -158,10 +164,13 @@ async function insertImage() {
           @close="finishLink(close)"
       /></template>
     </CommandPanel>
-    <ToolButton label="分隔线" icon="i-lucide:minus" @click="insertLine">分隔线</ToolButton>
+    <ToolButton layout="menu" label="分隔线" icon="i-lucide:minus" @click="insertLine"
+      >分隔线</ToolButton
+    >
     <ToolButton
       v-for="t in customTags"
       :key="t.tag"
+      layout="menu"
       :label="t.label"
       icon="i-lucide:message-square-plus"
       @click="insertCustom(t.tag)"
@@ -177,12 +186,6 @@ async function insertImage() {
   flex-direction: column;
   align-items: stretch;
   min-width: 162px;
-}
-.doc-quick > button {
-  justify-content: flex-start;
-  padding-inline: 8px;
-  gap: 10px;
-  height: 34px;
 }
 .doc-grid-title {
   padding: 6px;
@@ -203,5 +206,8 @@ async function insertImage() {
 .doc-grid button.doc-lit {
   background: var(--doc-selected);
   box-shadow: inset 0 0 0 1px var(--doc-accent);
+}
+.doc-grid button:focus-visible {
+  background: var(--doc-focus);
 }
 </style>

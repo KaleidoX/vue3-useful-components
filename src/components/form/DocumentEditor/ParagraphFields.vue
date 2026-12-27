@@ -40,7 +40,7 @@ function line(e: Event) {
     <div class="doc-buttons">
       <AlignmentButtons :value="value.textAlign" @change="emit('patch', { textAlign: $event })" />
     </div>
-    <label
+    <label :class="ui.panelLabel"
       >文字方向<select
         :class="ui.field"
         :value="value.direction ?? 'ltr'"
@@ -53,7 +53,7 @@ function line(e: Event) {
       </select></label
     >
     <strong>缩进</strong>
-    <label v-for="[key, label] in fields" :key="key"
+    <label v-for="[key, label] in fields" :key="key" :class="ui.panelLabel"
       >{{ label
       }}<span :class="ui.number"
         ><input
@@ -67,7 +67,7 @@ function line(e: Event) {
         />字符</span
       ></label
     >
-    <label
+    <label :class="ui.panelLabel"
       >特殊格式<select
         :class="ui.field"
         :value="mode"
@@ -78,7 +78,7 @@ function line(e: Event) {
         <option value="hanging">悬挂缩进</option>
       </select></label
     >
-    <label v-if="mode !== 'none'"
+    <label v-if="mode !== 'none'" :class="ui.panelLabel"
       >缩进量<span :class="ui.number"
         ><input
           type="number"
@@ -92,7 +92,7 @@ function line(e: Event) {
       ></label
     >
     <strong>间距</strong>
-    <label
+    <label :class="ui.panelLabel"
       >行距<select
         aria-label="行距"
         :class="ui.field"
@@ -104,7 +104,7 @@ function line(e: Event) {
         <option value="fixed">固定值</option>
       </select></label
     >
-    <label v-if="fixed !== undefined"
+    <label v-if="fixed !== undefined" :class="ui.panelLabel"
       >设置值<span :class="ui.number"
         ><input
           type="number"
@@ -127,11 +127,6 @@ function line(e: Event) {
 }
 strong {
   margin-top: 4px;
-}
-label {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: center;
 }
 .doc-buttons {
   display: grid;

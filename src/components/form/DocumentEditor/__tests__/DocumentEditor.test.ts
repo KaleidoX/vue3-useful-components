@@ -106,7 +106,8 @@ it('打开插入与视图菜单时常用格式始终可见且不重复', async (
       expect(buttons).toHaveLength(1)
       expect(buttons[0]!.isVisible()).toBe(true)
     }
-    expect(wrapper.find('select[aria-label="字体"]').exists()).toBe(true)
+    expect(wrapper.find('[role="combobox"][aria-label="字体"]').exists()).toBe(true)
+    expect(wrapper.find('[role="combobox"][aria-label="字号"]').exists()).toBe(true)
   }
 })
 it('从样式库切换正文与高级标题，同步协议、选中态和大纲', async () => {
@@ -401,7 +402,7 @@ it('整行选中后按选区宽度插入多列，原单元格内容完整且能�
     expect(wrapper.findAll('td').map((c) => c.text())).toEqual(['09:00', '旧码头', '集合'])
   )
 })
-it('中西文字体随样式保存，修改时保留两种选择且不改正文', async () => {
+it('中西文字体和字号随样式保存，修改时保留选择且不改正文', async () => {
   const wrapper = mount(DocumentEditor, {
     attachTo: document.body,
     props: { modelValue: '<h1>标题 ABC 123</h1>' }
@@ -411,17 +412,27 @@ it('中西文字体随样式保存，修改时保留两种选择且不改正文'
   const button = (name: string) => wrapper.get('button[aria-label="' + name + '"]')
   await button('展开样式库').trigger('click')
   await button('修改标题 1').trigger('click')
-  const select = (name: string) =>
-    wrapper.get<HTMLSelectElement>('select[aria-label="' + name + '"]')
-  await select('中文字体').setValue('宋体')
-  await select('西文字体').setValue('Georgia')
+  const picker = (name: string) =>
+    wrapper.get<HTMLInputElement>('[role="combobox"][aria-label="' + name + '"]')
+  async function choose(name: string, value: string) {
+    await picker(name).trigger('click')
+    const list = wrapper.get('[role="listbox"][aria-label="' + name + '列表"]')
+    await list
+      .findAll('[role="option"]')
+      .find((option) => option.text() === value)!
+      .trigger('click')
+  }
+  await choose('中文字体', '宋体')
+  await choose('西文字体', 'Georgia')
+  await choose('样式字号', '小一')
   await wrapper.get('form[aria-label="修改样式"]').trigger('submit')
   expect(wrapper.emitted('update:styles')?.at(-1)?.[0]).toMatchObject([
-    { tag: 'h1', latinFont: 'Georgia', css: { fontFamily: '宋体' } }
+    { tag: 'h1', latinFont: 'Georgia', css: { fontFamily: '宋体', fontSize: '32px' } }
   ])
   await button('修改标题 1').trigger('click')
-  expect(select('中文字体').element.value).toBe('宋体')
-  expect(select('西文字体').element.value).toBe('Georgia')
+  expect(picker('中文字体').element.value).toBe('宋体')
+  expect(picker('西文字体').element.value).toBe('Georgia')
+  expect(picker('样式字号').element.value).toBe('小一')
   expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 })
 it('整表复合框线回读稳定，禁用环绕及单元格独立外观', () => {

@@ -78,6 +78,7 @@ header strong {
   overflow: auto;
 }
 .doc-fields {
+  container: doc-fields / inline-size;
   flex: 1;
   min-height: 0;
   overflow: auto;

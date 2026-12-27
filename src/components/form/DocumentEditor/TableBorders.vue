@@ -98,7 +98,13 @@ function paint(scope: Scope) {
           </template></svg
       ></ToolButton>
     </div>
-    <label><input type="checkbox" v-model="guides" />无边框部分，显示虚线</label>
+    <label
+      ><input
+        :class="ui.nativeControl"
+        type="checkbox"
+        v-model="guides"
+      />无边框部分，显示虚线</label
+    >
     <div :class="[ui.group, 'doc-pen']">
       <ColorButton
         label="边框颜色"

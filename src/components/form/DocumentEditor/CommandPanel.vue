@@ -2,18 +2,20 @@
 import { nextTick, ref, watch, useId, inject, provide } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { useResizeObserver } from '@vueuse/core'
-import ToolButton from './ToolButton.vue'
+import ToolButton, { type ToolLayout } from './ToolButton.vue'
 
 const props = defineProps<{
   editor: Editor
   label: string
   icon?: string
+  layout?: ToolLayout
   disabled?: boolean
   pressed?: boolean
 }>()
 const emit = defineEmits<{ open: [] }>()
-const nested = inject('doc-command-panel', false)
-provide('doc-command-panel', true)
+const nested = !!inject('doc-command-panel', null)
+const panelState = { settingInitialFocus: false }
+provide('doc-command-panel', panelState)
 const id = useId()
 const root = ref<HTMLElement>()
 const panel = ref<HTMLElement>()
@@ -66,7 +68,10 @@ async function toggle() {
   const target =
     el?.querySelector<HTMLElement>('[data-initial],button[aria-pressed=true]') ??
     el?.querySelector<HTMLElement>('button:enabled,select:enabled,input:enabled')
+  // Opening the panel should not put a tooltip over the next row of commands.
+  panelState.settingInitialFocus = true
   target?.focus({ preventScroll: true })
+  panelState.settingInitialFocus = false
   if (target && el) el.scrollTop = Math.max(0, target.offsetTop - el.clientHeight / 2)
 }
 watch(open, (visible, _, cleanup) => {
@@ -88,7 +93,7 @@ watch(open, (visible, _, cleanup) => {
   <div
     ref="root"
     class="doc-anchor"
-    :class="{ 'doc-nested': nested }"
+    :class="{ 'doc-nested': nested, 'doc-inline-open': nested && open }"
     @keydown.esc.stop.prevent="cancel"
   >
     <ToolButton
@@ -98,10 +103,14 @@ watch(open, (visible, _, cleanup) => {
       :aria-pressed="pressed"
       :aria-expanded="open"
       :aria-controls="open ? id : undefined"
-      :class="{ 'doc-menu-entry': nested }"
+      :layout="layout"
       @click="toggle"
     >
-      <slot name="trigger" /><i class="i-lucide:chevron-down doc-arrow" aria-hidden="true" />
+      <slot name="trigger" /><i
+        class="i-lucide:chevron-down doc-arrow"
+        :class="{ 'doc-menu-arrow': layout === 'menu' }"
+        aria-hidden="true"
+      />
     </ToolButton>
     <div
       v-if="open"
@@ -127,7 +136,10 @@ watch(open, (visible, _, cleanup) => {
 .doc-arrow {
   font-size: 12px;
   color: var(--doc-muted);
-  margin-left: 2px;
+  margin-inline-start: 2px;
+}
+.doc-menu-arrow {
+  margin-inline-start: auto;
 }
 .doc-popover {
   position: absolute;
@@ -154,15 +166,6 @@ watch(open, (visible, _, cleanup) => {
 .doc-nested {
   height: auto;
   display: grid;
-  grid-template-columns: 1fr;
-}
-.doc-menu-entry {
-  justify-content: flex-start;
-  gap: 9px;
-  height: 34px;
-  padding: 0;
-}
-.doc-menu-entry .doc-arrow {
-  margin-left: auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

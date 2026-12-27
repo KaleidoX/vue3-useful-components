@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch, onMounted } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import type { Editor } from '@tiptap/vue-3'
 import { CellSelection, TableMap, isInTable, selectedRect } from '@tiptap/pm/tables'
+import ui from './controls.module.css'
 const props = defineProps<{ editor: Editor; panel?: string }>()
 
 const root = ref<HTMLElement>()
@@ -182,6 +183,7 @@ useEventListener(window, 'pointercancel', () => {
         <button
           type="button"
           class="doc-corner"
+          :class="ui.nativeControl"
           title="选择整个表格"
           aria-label="选择整个表格"
           @click="select()"
@@ -198,6 +200,7 @@ useEventListener(window, 'pointercancel', () => {
           <button
             type="button"
             class="doc-band"
+            :class="ui.nativeControl"
             :aria-pressed="band.active"
             :aria-label="'选择第 ' + (i + 1) + ' ' + axis.name"
             :title="'选择第 ' + (i + 1) + ' ' + axis.name"
@@ -207,6 +210,7 @@ useEventListener(window, 'pointercancel', () => {
           <button
             type="button"
             class="doc-insert"
+            :class="ui.nativeControl"
             :aria-label="'第 ' + (i + 1) + ' ' + axis.name + '后插入'"
             :title="'第 ' + (i + 1) + ' ' + axis.name + '后插入'"
             :style="{ '--end': band.end + 'px' }"
@@ -290,7 +294,7 @@ useEventListener(window, 'pointercancel', () => {
   height: 18px;
   font-size: 15px;
 }
-.doc-corner:hover {
+.doc-corner:is(:hover, :focus-visible) {
   background: var(--doc-selected);
   color: var(--doc-accent);
 }

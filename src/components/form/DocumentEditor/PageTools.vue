@@ -33,7 +33,7 @@ function apply(next: Margins, close: () => void) {
 </script>
 <template>
   <div class="doc-page-menu" role="group" aria-label="纸张外观">
-    <CommandPanel :editor="editor" label="纸张大小" icon="i-lucide:file">
+    <CommandPanel layout="menu" :editor="editor" label="纸张大小" icon="i-lucide:file">
       <template #trigger>纸张大小</template>
       <template #default="{ close }">
         <button
@@ -50,6 +50,7 @@ function apply(next: Margins, close: () => void) {
       </template>
     </CommandPanel>
     <CommandPanel
+      layout="menu"
       :editor="editor"
       label="页边距"
       icon="i-lucide:scan"

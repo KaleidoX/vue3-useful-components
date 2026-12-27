@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { hex } from './colors'
+import ui from './controls.module.css'
 const props = defineProps<{ value: string }>()
 const emit = defineEmits<{ change: [color: string] }>()
 const hue = ref(0),
@@ -70,6 +71,7 @@ function pick(e: PointerEvent) {
       <i :style="marker" />
     </div>
     <input
+      :class="ui.nativeControl"
       type="range"
       aria-label="明度"
       min="0"

@@ -105,6 +105,7 @@ onMounted(() => dialog.value!.showModal())
             type="button"
             aria-label="移动裁剪区域"
             class="doc-move"
+            :class="ui.nativeControl"
             @keydown="nudge($event, 'move')"
             @pointerdown.prevent="drag($event, 'move')"
           />
@@ -114,6 +115,7 @@ onMounted(() => dialog.value!.showModal())
             type="button"
             :aria-label="label + '裁剪手柄'"
             :data-handle="corner"
+            :class="ui.nativeControl"
             @keydown="nudge($event, corner)"
             @pointerdown.prevent="drag($event, corner)"
           />
@@ -196,7 +198,6 @@ p {
 .doc-crop {
   position: absolute;
   box-shadow: 0 0 0 120vmax #0d172b88;
-  outline: 1px solid white;
 }
 .doc-crop button {
   position: absolute;
@@ -221,6 +222,12 @@ p {
   border-radius: 3px;
   background: var(--doc-accent);
   cursor: nwse-resize;
+}
+.doc-move:focus-visible {
+  background-color: rgb(55 114 233 / 18%);
+}
+.doc-crop [data-handle]:focus-visible {
+  background: var(--doc-ink);
 }
 [data-handle^='t'] {
   top: -7px;

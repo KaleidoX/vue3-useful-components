@@ -145,7 +145,9 @@ function save() {
           </select>
         </div>
       </div>
-      <label><input type="checkbox" v-model="equal" /> 平均分布各列</label>
+      <label
+        ><input :class="ui.nativeControl" type="checkbox" v-model="equal" /> 平均分布各列</label
+      >
     </div>
     <TableText
       v-if="tab !== 'table'"

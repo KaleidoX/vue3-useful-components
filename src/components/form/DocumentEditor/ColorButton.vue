@@ -79,6 +79,7 @@ function channel(i: number, e: Event) {
         v-for="color in presets"
         :key="color"
         type="button"
+        :class="ui.nativeControl"
         class="doc-swatch"
         :aria-label="label + '预设 ' + color"
         :title="color"
@@ -116,6 +117,7 @@ function channel(i: number, e: Event) {
           </button>
           <ColorSpectrum class="doc-wheel-control" :value="draft" @change="draft = $event" /><label
             >预览<input
+              :class="ui.nativeControl"
               type="color"
               :value="hex(draft) || last"
               @input="draft = ($event.target as HTMLInputElement).value"
@@ -167,6 +169,7 @@ function channel(i: number, e: Event) {
               v-for="color in group.colors"
               :key="color"
               type="button"
+              :class="ui.nativeControl"
               class="doc-swatch"
               :title="color"
               :aria-label="label + ' ' + color"
@@ -280,9 +283,28 @@ function channel(i: number, e: Event) {
 .doc-presets .doc-swatch {
   width: 21px;
 }
-:is(.doc-grid, .doc-presets) .doc-swatch:is(:hover, :focus-visible, [aria-pressed='true']) {
-  outline: 2px solid var(--doc-accent);
-  outline-offset: 2px;
+button.doc-swatch {
+  position: relative;
+}
+button.doc-swatch:is(:hover, :focus-visible)::after,
+button.doc-swatch[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5px;
+  height: 5px;
+  background: white;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 1px black);
+}
+button.doc-swatch[aria-pressed='true']::after {
+  height: 9px;
+  background: none;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  transform: translateY(-1px) rotate(45deg);
 }
 .doc-grid .doc-swatch:nth-child(-n + 10) {
   margin-bottom: 4px;
@@ -327,6 +349,8 @@ function channel(i: number, e: Event) {
 }
 .doc-custom input {
   width: 100%;
+}
+.doc-custom input[type='color'] {
   border: 1px solid var(--doc-line);
   border-radius: 5px;
   background: white;

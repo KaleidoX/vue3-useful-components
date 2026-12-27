@@ -58,7 +58,7 @@ const confirmButton = ref<HTMLButtonElement>()
         <small>这是一段正文</small>
       </div></template
     >
-    <label
+    <label :class="ui.panelLabel"
       >名称<input
         :class="ui.field"
         :disabled="!initial.userDefined"
@@ -117,10 +117,5 @@ const confirmButton = ref<HTMLButtonElement>()
 <style scoped>
 small {
   color: var(--doc-muted);
-}
-label {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: center;
 }
 </style>

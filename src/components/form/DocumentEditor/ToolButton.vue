@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import ui from './controls.module.css'
-import { nextTick, ref } from 'vue'
+import { inject, nextTick, ref } from 'vue'
 
-defineProps<{ label: string; icon?: string; variant?: 'danger' | 'subtract' }>()
+export type ToolLayout = 'toolbar' | 'menu'
+defineProps<{
+  label: string
+  icon?: string
+  layout?: ToolLayout
+  variant?: 'danger' | 'subtract'
+}>()
+const panel = inject('doc-command-panel', { settingInitialFocus: false })
 const topLayer = ref(false)
 const tip = ref<HTMLElement>()
 const anchor = ref<DOMRect>()
 const viewportHeight = ref(0)
 function show(event: Event) {
+  if (event.type === 'focus' && panel.settingInitialFocus) return
   topLayer.value = !!(event.currentTarget as HTMLElement).closest('[popover]')
   if (topLayer.value) nextTick(() => tip.value?.showPopover?.())
   viewportHeight.value = window.innerHeight
@@ -21,7 +29,7 @@ function hide() {
 <template>
   <button
     type="button"
-    :class="[ui.button, 'doc-tool-button']"
+    :class="[ui.button, 'doc-tool-button', layout === 'menu' && [ui.item, ui.menu]]"
     :data-variant="variant"
     :aria-label="label"
     @mouseenter="show"

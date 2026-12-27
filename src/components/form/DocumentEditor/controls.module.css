@@ -8,10 +8,20 @@
   --doc-line: #dedfe1;
   --doc-accent: #2860df;
   --doc-hover: #f1f3f7;
+  --doc-focus: #dce8ff;
   --doc-selected: #eaf1ff;
   --doc-danger: #c33232;
   --doc-danger-hover: #fff1f1;
   --doc-control: 28px;
+  --doc-toolbar-padding: 6px;
+  --doc-toolbar-gap: 2px;
+  --doc-menu-height: 34px;
+  --doc-menu-padding: 8px;
+  --doc-menu-gap: 10px;
+  --doc-field-height: 32px;
+  --doc-field-padding: 8px;
+  --doc-field-arrow: 22px;
+  --doc-label-width: 76px;
   --doc-icon: 16px;
   --doc-radius: 5px;
   --doc-popover-shadow: 0 3px 12px rgb(26 39 64 / 10%);
@@ -43,7 +53,7 @@
   box-sizing: border-box;
   flex: none;
   height: var(--doc-control);
-  padding: 0 6px;
+  padding: 0 var(--doc-toolbar-padding);
   margin: 0;
   border: 0;
   border-radius: var(--doc-radius);
@@ -60,11 +70,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--doc-toolbar-gap);
 }
 .button:where(:enabled):hover,
 .select:where(:enabled):hover {
-  background: var(--doc-hover);
+  background-color: var(--doc-hover);
 }
 .button:is([aria-pressed='true'], [aria-current='true'], [aria-expanded='true']) {
   color: var(--doc-accent);
@@ -75,10 +85,22 @@
   opacity: 0.38;
   cursor: default;
 }
+/* Keep the browser's own focus indicator in forced-color mode. */
+@media (forced-colors: none) {
+  .theme :is(.button, .select, .field, .nativeControl):focus {
+    outline: none;
+  }
+}
 .button:focus-visible,
-.select:focus-visible {
-  outline: 2px solid var(--doc-accent);
-  outline-offset: -2px;
+.select:focus-visible,
+.field:focus-within {
+  background-color: var(--doc-focus);
+}
+label:has(> .nativeControl:focus-visible) {
+  background-color: var(--doc-focus);
+}
+.nativeControl:focus-visible {
+  accent-color: var(--doc-accent);
 }
 .select {
   appearance: auto;
@@ -92,7 +114,8 @@
     margin-inline: 3px;
   }
 }
-.field {
+.field,
+.fieldFrame {
   box-sizing: border-box;
   border: 1px solid var(--doc-line);
   border-radius: var(--doc-radius);
@@ -100,27 +123,38 @@
   color: inherit;
   font: inherit;
   min-width: 0;
-  height: 32px;
-  padding-inline: 8px;
+  height: var(--doc-field-height);
 }
-.field:focus {
-  outline: 1px solid var(--doc-accent);
+.field {
+  padding-inline: var(--doc-field-padding);
+}
+select.field {
+  appearance: none;
+  padding-inline-end: var(--doc-field-arrow);
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23252628' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 14px;
+  background-position: right calc((var(--doc-field-arrow) - 14px) / 2) center;
 }
 .button.primary {
   background: var(--doc-accent);
   color: white;
   padding-inline: 16px;
 }
-.button.primary:hover {
+.button.primary:is(:hover, :focus-visible) {
   background: #174fc8;
 }
 .button.item {
   display: flex;
   justify-content: flex-start;
-  gap: 10px;
+  gap: var(--doc-menu-gap);
   width: 100%;
-  height: 34px;
+  height: var(--doc-menu-height);
   padding-inline: 10px;
+}
+.button.menu {
+  padding-inline: var(--doc-menu-padding);
 }
 .button.item:hover {
   background: var(--doc-hover);
@@ -159,8 +193,21 @@
 }
 .panelLabel {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: var(--doc-label-width) minmax(0, 1fr);
   align-items: center;
+}
+.panelControl {
+  grid-column: 2;
+}
+/* 76px label + 183px for both color pickers. Allow for fractional borders at browser zoom. */
+@container doc-fields (width < 259px) {
+  .panelLabel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .panelControl {
+    grid-column: 1;
+  }
 }
 .danger {
   color: var(--doc-danger);

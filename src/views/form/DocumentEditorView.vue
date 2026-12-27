@@ -142,8 +142,14 @@ function upload(file: File) {
   font: inherit;
   white-space: nowrap;
 }
-.doc-close:hover,
-.doc-back:hover {
+@media (forced-colors: none) {
+  .doc-close:focus,
+  .doc-back:focus {
+    outline: none;
+  }
+}
+.doc-close:is(:hover, :focus-visible),
+.doc-back:is(:hover, :focus-visible) {
   background: #f0f3fa;
 }
 dialog .doc-titlebar {
