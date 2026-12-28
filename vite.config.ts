@@ -12,7 +12,7 @@ import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver, VantResolver } from 'unplugin-vue-components/resolvers'
-import vueDevTools from 'vite-plugin-vue-devtools';
+import vueDevTools from 'vite-plugin-vue-devtools'
 import { univerPlugin as univer } from '@univerjs/vite-plugin'
 
 // https://vitejs.dev/config/
@@ -93,29 +93,9 @@ export default defineConfig(({ mode }) => {
           drop_console: true,
           drop_debugger: true
         }
-      },
-      rollupOptions: {
-        // input: {
-        //   main: resolve(__dirname, 'index.html'),
-        //   mobile: resolve(__dirname, 'mobile.html')
-        // },
-        output: {
-          // key自定义 value[] 插件同步package.json名称 或 src/相对路径下的指定文件 （自己可以看manualChunks ts类型）
-          manualChunks: {
-            // vue vue-router合并打包
-            base: ['vue', 'vue-router', 'pinia', 'nprogress', 'axios'],
-            lodash: ['lodash-es'],
-            elementPlus: ['element-plus'],
-            vant: ['vant'],
-            videoJs: ['video.js', 'mpegts.js'],
-            xgplayer: ['xgplayer', 'xgplayer-flv', 'xgplayer-hls', 'xgplayer-mp4'],
-            quill: ['quill', '@enzedonline/quill-blot-formatter2', 'quill-mention'],
-            'ag-grid': ['ag-grid-community', 'ag-grid-vue3'],
-            'tanstack-virtual': ['@tanstack/vue-virtual'],
-            'virtual-scroller': ['vue-virtual-scroller']
-          }
-        }
       }
+      // manualChunks 已移除：64 个路由全部懒加载，Vite 默认分割按路由聚合更优，
+      // 强制合并会把各视图用到的 element-plus 组件 JS/CSS 拖进首屏共享 chunk
     }
   }
 })
