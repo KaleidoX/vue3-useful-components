@@ -38,7 +38,12 @@ export function bodyAt(at: ResolvedPos, body: Template, styles: Template[]): Tem
   for (let d = 1; d <= at.depth; d++) {
     const node = at.node(d)
     if (node.type.name === 'tableHeader' || node.type.name === 'tableCell') {
-      cell = zoneText(at.node(d - 2).attrs, node.type.name === 'tableHeader' ? 'head' : 'body')
+      const table = at.node(d - 2)
+      cell = zoneText(
+        table.attrs,
+        node.type.name === 'tableHeader' ? 'head' : 'body',
+        styleFor(table, styles)?.tableText
+      )
     }
     const container = styleFor(node, styles)
     if (container && !node.isTextblock) {

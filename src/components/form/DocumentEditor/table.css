@@ -1,0 +1,20 @@
+.doc-grid-surface :deep(.doc-data-table :is(th, td)) {
+  position: relative;
+  vertical-align: var(--cell-verticalAlign, middle);
+  text-align: var(--cell-textAlign, inherit);
+  font-weight: inherit;
+  border: var(--grid-border, 0.5pt solid #000);
+  background: var(--cell-fill, var(--row-fill, transparent));
+}
+.doc-grid-surface :deep(table[data-theme='header'] th),
+.doc-grid-surface :deep(table[data-fill]:not([data-theme]) th) {
+  --row-fill: var(--grid-fill, #edf4f6);
+}
+.doc-grid-surface :deep(table:is([data-theme='all'], [data-theme='striped']) th),
+.doc-grid-surface :deep(.doc-first-column) {
+  --row-fill: var(--grid-fill, #acd7ff);
+}
+.doc-grid-surface :deep(table[data-theme='all'] td),
+.doc-grid-surface :deep(table[data-theme='striped'] tr:nth-child(odd) td) {
+  --row-fill: color-mix(in srgb, var(--grid-fill, #acd7ff) 40%, white);
+}

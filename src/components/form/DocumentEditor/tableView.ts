@@ -2,6 +2,8 @@ import { TableView } from '@tiptap/extension-table'
 import type { Node } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 import { TableMap } from '@tiptap/pm/tables'
+import { tableVariables } from './tableAppearance'
+import { baseLine, uniformBorder } from './borders'
 import { closeHistory } from '@tiptap/pm/history'
 
 // Keep colwidth in unzoomed CSS pixels for the protocol, but lay out the table by ratio.
@@ -14,6 +16,11 @@ export class FullWidthTable extends TableView {
     attrs: Record<string, string> = {}
   ) {
     super(node, min, view, attrs)
+    this.table.classList.add('doc-data-table')
+    for (const [key, value] of Object.entries(tableVariables(node.attrs)))
+      this.table.style.setProperty(key, value)
+    const border = uniformBorder(node.attrs)
+    if (border && border !== baseLine({})) this.table.style.setProperty('--grid-border', border)
     this.layout()
     this.table.onpointermove = (event) => {
       if (!this.cancel) this.table.classList.toggle('resize-cursor', !!this.divider(event))

@@ -1,9 +1,9 @@
 import type { Attrs } from '@tiptap/pm/model'
 import { fontStack } from './fonts'
-import { bodyDefaults } from './defaults'
+import { bodyDefaults, tableDefaults } from './defaults'
 import type { CSSProperties, ComputedRef, InjectionKey } from 'vue'
-export const bodyAlignment: InjectionKey<ComputedRef<string | undefined>> =
-  Symbol('document body alignment')
+import type { Template } from './protocol'
+export const documentStyles: InjectionKey<ComputedRef<Template[]>> = Symbol('document styles')
 export type Zone = 'head' | 'body'
 export const fillModes = {
   none: '无填充',
@@ -36,10 +36,20 @@ export const textFields = Object.keys(textRules) as TextField[]
 export function zoneKey(zone: Zone, key: TextField) {
   return 'data-' + zone + '-' + key.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 }
-export function zoneText(attrs: Attrs, zone: Zone) {
+export function zoneBase(zone: Zone) {
+  return 'data-' + zone + '-inherit'
+}
+
+export function zoneText(attrs: Attrs, zone: Zone, template: Attrs = {}) {
+  const followBody = attrs[zoneBase(zone)] === 'body'
+  const inherit = followBody || template[zoneBase(zone)] === 'body'
   return Object.fromEntries(
     textFields.flatMap((k) => {
-      const v = attrs[zoneKey(zone, k)]
+      const name = zoneKey(zone, k)
+      const v =
+        attrs[name] ??
+        (followBody ? undefined : template[name]) ??
+        (inherit ? undefined : tableDefaults[name])
       return v ? [[k, v]] : []
     })
   ) as CSSProperties & { latinFont?: string }
@@ -66,25 +76,44 @@ export function fillAt(attrs: Attrs, isHeader: boolean, row: number, col: number
       return isHeader && attrs['data-fill'] ? attrs['data-fill'] : 'transparent'
   }
 }
-export function cellVariables(
-  attrs: Attrs,
-  cell: Attrs,
-  header: boolean,
-  row: number,
-  col: number
-) {
-  const zone = header ? 'head' : 'body'
-  const values: Record<string, string> = {}
-  for (const key of textFields) {
-    const value = attrs[zoneKey(zone, key)]
-    if (value)
-      values['--cell-' + key] =
-        key === 'latinFont' || key === 'fontFamily' ? fontStack(value) : value
+function cssValue(key: TextField, value: string) {
+  return key === 'latinFont' || key === 'fontFamily' ? fontStack(value) : value
+}
+
+// The live table only declares explicit overrides. The stylesheet supplies both zones' defaults.
+export function tableVariables(attrs: Attrs) {
+  const vars: Record<string, string> = {}
+  for (const zone of ['head', 'body'] as const) {
+    for (const key of textFields) {
+      const value = attrs[zoneKey(zone, key)]
+      if (value) vars['--grid-' + zone + '-' + key] = cssValue(key, value)
+    }
   }
-  if (cell['data-align']) values['--cell-textAlign'] = cell['data-align']
-  if (cell['data-vertical']) values['--cell-verticalAlign'] = cell['data-vertical']
-  values['--cell-fill'] = cell['data-fill'] || fillAt(attrs, header, row, col)
-  return values
+  if (attrs['data-height']) vars['--grid-height'] = attrs['data-height'] + 'cm'
+  if (attrs['data-fill']) vars['--grid-fill'] = attrs['data-fill']
+  return vars
+}
+
+export function zoneRules(selector: string, template?: Attrs) {
+  return (['head', 'body'] as const)
+    .map((zone) => {
+      const tag = zone === 'head' ? 'th' : 'td'
+      const defaults = zoneText({}, zone, template)
+      const declarations = (inherit: boolean) =>
+        textFields
+          .map((key) => {
+            const value = inherit ? undefined : defaults[key]
+            const fallback =
+              value && textRules[key].test(String(value)) ? ', ' + cssValue(key, String(value)) : ''
+            return '--cell-' + key + ':var(--grid-' + zone + '-' + key + fallback + ')'
+          })
+          .join(';')
+      return (
+        `${selector} ${tag}{${declarations(false)}}` +
+        `${selector}[${zoneBase(zone)}="body"] ${tag}{${declarations(true)}}`
+      )
+    })
+    .join('\n')
 }
 
 const cellDefaults: Partial<Record<TextField, string>> = {

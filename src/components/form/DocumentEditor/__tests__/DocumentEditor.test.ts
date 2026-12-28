@@ -220,6 +220,43 @@ it('样式栏和工具栏更新 v-model，大纲定位标题并响应外部替�
   expect(wrapper.find('aside').exists()).toBe(false)
 })
 
+it('快速插入和外部粘贴的普通表格不写入默认排版', async () => {
+  const wrapper = mount(DocumentEditor, {
+    attachTo: document.body,
+    props: { modelValue: '<p></p>' }
+  })
+  cleanups.push(() => wrapper.unmount())
+  await flushPromises()
+  for (const name of ['快速插入', '插入表格', '2 行 2 列'])
+    await wrapper.get('button[aria-label="' + name + '"]').trigger('click')
+  expect(wrapper.findAll('.tiptap :is(td,th)')).toHaveLength(4)
+  expect(wrapper.find('.tiptap :is(td,th)[style]').exists()).toBe(false)
+  const html = wrapper.emitted('update:modelValue')?.at(-1)?.[0]
+  expect(html).toContain('<table>')
+  expect(html).not.toMatch(/data-(head|body)-/)
+  const editor = open('<p></p>')
+  editor.view.pasteHTML(
+    cell('甲').replace('<table>', '<table data-head-font-size="22px">'),
+    new Event('paste') as ClipboardEvent
+  )
+  expect(editor.getHTML()).toContain(cell('<p>甲</p>'))
+})
+
+it('合并单元格按逻辑列处理底色和分边，表前输入后保留装饰', () => {
+  const editor = open(
+    '<p>前</p><table data-theme="first" data-border-bottom="1.5pt dashDot #336699" data-head-background-color="#f0f0f0"><tr><th rowspan="2">A</th><th>B</th></tr><tr><td>C</td></tr></table>'
+  )
+  const dom = editor.view.dom
+  const first = dom.querySelector('th')
+  for (const prefix of ['', 'abc']) {
+    if (prefix) editor.commands.insertContentAt(1, prefix)
+    expect(dom.querySelectorAll('.doc-first-column')).toHaveLength(1)
+    expect(dom.querySelector('.doc-first-column')).toBe(first)
+    expect(dom.querySelectorAll('[data-pattern]')).toHaveLength(2)
+    expect(dom.querySelectorAll('.doc-table-highlight')).toHaveLength(2)
+  }
+})
+
 it('在空光标插入链接后保留地址和显示文字', async () => {
   const wrapper = mount(DocumentEditor, {
     attachTo: document.body,

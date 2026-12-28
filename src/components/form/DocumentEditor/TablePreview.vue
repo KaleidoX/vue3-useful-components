@@ -1,9 +1,24 @@
 <script setup lang="ts">
 import type { Attrs } from '@tiptap/pm/model'
-import { cellTextCSS, cellVariables } from './tableAppearance'
-import { borderCSS, type Edge } from './borders'
+import { cellTextCSS, tableVariables, zoneRules } from './tableAppearance'
+import { borderCSS, uniformBorder, type Edge } from './borders'
 import type { Template } from './protocol'
-defineProps<{ body: Template; attrs: Attrs; guides: boolean }>()
+import { computed, useId } from 'vue'
+const props = defineProps<{ body: Template; attrs: Attrs; guides: boolean; templateText?: Attrs }>()
+const id = 'doc-preview-' + useId()
+const border = computed(() => uniformBorder(props.attrs))
+const rules = computed(() => {
+  const el = document.createElement('span')
+  Object.assign(el.style, cellTextCSS(props.body.css, props.body.latinFont))
+  return (
+    zoneRules('#' + id, props.templateText) +
+    '#' +
+    id +
+    ' :is(th,td)>span{' +
+    el.style.cssText +
+    '}'
+  )
+})
 const rows = [
   ['名称', '数量', '备注'],
   ['项目 A', '12', '上午'],
@@ -19,24 +34,40 @@ function edges(row: number, col: number) {
 }
 </script>
 <template>
-  <div class="doc-sample" :style="{ '--grid-guide': guides ? '1px dashed #b1b8c4' : 'none' }">
-    <table aria-label="表格样式预览">
+  <component :is="'style'">{{ rules }}</component>
+  <div
+    class="doc-sample doc-grid-surface"
+    :style="{ '--grid-guide': guides ? '1px dashed #b1b8c4' : 'none' }"
+  >
+    <table
+      class="doc-data-table"
+      aria-label="表格样式预览"
+      :id="id"
+      :data-theme="attrs['data-theme']"
+      :data-fill="attrs['data-fill']"
+      :data-head-inherit="attrs['data-head-inherit']"
+      :data-body-inherit="attrs['data-body-inherit']"
+      :style="{ ...tableVariables(attrs), '--grid-border': border }"
+    >
       <tbody>
         <tr v-for="(row, i) in rows" :key="i">
-          <td
+          <component
+            :is="i ? 'td' : 'th'"
             v-for="(content, j) in row"
             :key="j"
-            :style="{ ...cellVariables(attrs, {}, !i, i, j), ...borderCSS(attrs, edges(i, j)) }"
+            :class="{ 'doc-first-column': j === 0 && attrs['data-theme'] === 'first' }"
+            :style="border ? undefined : borderCSS(attrs, edges(i, j))"
           >
-            <span :style="cellTextCSS(body.css, body.latinFont)"
+            <span
               ><span>{{ content }}</span></span
             >
-          </td>
+          </component>
         </tr>
       </tbody>
     </table>
   </div>
 </template>
+<style scoped src="./table.css"></style>
 <style scoped>
 .doc-sample {
   overflow: auto;
@@ -53,14 +84,11 @@ table {
   color: var(--doc-ink);
   font-size: 16px;
 }
-td {
-  position: relative;
-  vertical-align: var(--cell-verticalAlign, middle);
+:is(th, td) {
   height: 32px;
-  background: var(--cell-fill);
   padding: 3px 5px;
 }
-td::before {
+:is(th, td)::before {
   content: '';
   position: absolute;
   inset: var(--grid-top, 0) var(--grid-right, 0) var(--grid-bottom, 0) var(--grid-left, 0);
@@ -70,7 +98,7 @@ td::before {
 span span {
   background-color: var(--cell-backgroundColor, transparent);
 }
-td > span {
+:is(th, td) > span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;

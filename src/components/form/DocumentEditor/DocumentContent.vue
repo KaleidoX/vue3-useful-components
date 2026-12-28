@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { EditorContent, type Editor } from '@tiptap/vue-3'
-import { cellTextCSS } from './tableAppearance'
+import { cellTextCSS, zoneRules } from './tableAppearance'
 import { chineseFonts, latinFonts, fontPair, fontStack, fontVariables } from './fonts'
 import { bodyDefaults } from './defaults'
 import { defaultStyleId, templateCSS, type Template } from './protocol'
@@ -61,9 +61,14 @@ const rules = computed(() =>
         ? `#${scope} .tiptap :is(td,th) p:is(${attr},:not([data-style])){${overrides.style.cssText}}
            #${scope} .tiptap :is(td,th,li,blockquote) p:is(${attr},:not([data-style])){text-indent:0;padding-inline-start:0;margin-inline:0}`
         : ''
+      const target = `#${scope} .tiptap ${selector}${base ? ':is(' + attr + ',:not([data-style]))' : attr}`
       return (
-        `#${scope} .tiptap ${selector}${base ? ':is(' + attr + ',:not([data-style]))' : attr}{${element.style.cssText}}` +
-        extra
+        target +
+        '{' +
+        element.style.cssText +
+        '}' +
+        extra +
+        (tag === 'table' ? zoneRules(target, sample.tableText) : '')
       )
     })
     .join('\n')
@@ -71,6 +76,12 @@ const rules = computed(() =>
 </script>
 <template>
   <component :is="'style'">{{ inlineRules + '\n' + rules }}</component>
-  <EditorContent :id="scope" class="doc-prose" :style="rootFonts" :editor="editor" />
+  <EditorContent
+    :id="scope"
+    class="doc-prose doc-grid-surface"
+    :style="rootFonts"
+    :editor="editor"
+  />
 </template>
 <style scoped src="./prose.css"></style>
+<style scoped src="./table.css"></style>

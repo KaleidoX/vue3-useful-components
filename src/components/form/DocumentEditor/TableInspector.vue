@@ -7,7 +7,7 @@ import { fillModes, fillColors, fillAt, type Zone } from './tableAppearance'
 import TableText from './TableText.vue'
 import TableBorders from './TableBorders.vue'
 import TablePreview from './TablePreview.vue'
-import type { Template } from './protocol'
+import { styleFor, type Template } from './protocol'
 import ColorButton from './ColorButton.vue'
 import { readLength } from './measure'
 
@@ -20,6 +20,7 @@ const tabs = { table: '整表', head: '表头', body: '表中正文' }
 const tab = ref<'table' | Zone>('table')
 const emit = defineEmits<{ close: [] }>()
 const target = tableTarget(props.editor)
+const templateText = computed(() => styleFor(target.table, props.styles)?.tableText)
 const tableBody = computed(() =>
   bodyAt(props.editor.state.doc.resolve(target.pos + 1), props.body, props.styles)
 )
@@ -38,7 +39,7 @@ function swatch(mode: keyof typeof fillModes, index: number) {
 }
 function setFill(value?: string) {
   patch['data-fill'] = value ?? null
-  if (!value) patch['data-theme'] = 'none'
+  if (!value) patch['data-theme'] = null
   else if (attrs.value['data-theme'] === 'none') patch['data-theme'] = 'all'
 }
 function update(change: Record<string, string | null>) {
@@ -73,7 +74,12 @@ function save() {
     @close="emit('close')"
   >
     <template #preview>
-      <TablePreview :attrs="attrs" :body="tableBody" :guides="showGuides" />
+      <TablePreview
+        :template-text="templateText"
+        :attrs="attrs"
+        :body="tableBody"
+        :guides="showGuides"
+      />
     </template>
     <template #navigation>
       <div class="doc-tabs">
@@ -103,7 +109,7 @@ function save() {
             :aria-pressed="
               (attrs['data-theme'] || (attrs['data-fill'] ? 'header' : 'none')) === mode
             "
-            @click="patch['data-theme'] = mode"
+            @click="mode === 'none' ? setFill() : (patch['data-theme'] = mode)"
           >
             <span aria-hidden="true">
               <i v-for="n in 9" :key="n" :style="{ background: swatch(mode, n - 1) }" />
@@ -155,6 +161,7 @@ function save() {
       v-if="tab !== 'table'"
       :key="tab"
       :zone="tab"
+      :template-text="templateText"
       :attrs="attrs"
       :body="tableBody"
       @patch="update"

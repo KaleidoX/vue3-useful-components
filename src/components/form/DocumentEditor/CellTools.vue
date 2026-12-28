@@ -4,7 +4,8 @@ import { CellSelection, deleteCellSelection, selectedRect } from '@tiptap/pm/tab
 import type { Editor } from '@tiptap/vue-3'
 import ColorButton from './ColorButton.vue'
 import AlignmentMenu from './AlignmentMenu.vue'
-import { zoneKey, bodyAlignment } from './tableAppearance'
+import { zoneText, documentStyles } from './tableAppearance'
+import { styleFor } from './protocol'
 import { applyCell, insertBands } from './tableSettings'
 import ToolButton from './ToolButton.vue'
 import FloatingPanel from './FloatingPanel.vue'
@@ -30,25 +31,34 @@ const selected = computed(() => {
   const r = rect.value
   return r.map.cellsInRect(r).map((offset) => r.table.nodeAt(offset)!)
 })
-const defaultAlign = inject(bodyAlignment)
+const styles = inject(documentStyles)!
+const defaults = computed(() => {
+  const table = rect.value.table
+  const template = styleFor(table, styles.value)?.tableText
+  return {
+    head: zoneText(table.attrs, 'head', template),
+    body: zoneText(table.attrs, 'body', template)
+  }
+})
+const defaultAlign = computed(
+  () => styles.value.find((s) => s.tag === 'p' && s.id === 'body')?.css.textAlign
+)
 function common(key: 'data-align' | 'data-vertical') {
   const values = new Set(selected.value.map((n) => n.attrs[key]))
-  const defaults = new Set(
+  const effective = new Set(
     selected.value.map((n) => {
       const zone = n.type.name === 'tableHeader' ? 'head' : 'body'
       return (
         n.attrs[key] ??
-        rect.value.table.attrs[
-          zoneKey(zone, key === 'data-align' ? 'textAlign' : 'verticalAlign')
-        ] ??
+        defaults.value[zone][key === 'data-align' ? 'textAlign' : 'verticalAlign'] ??
         (key === 'data-align' ? defaultAlign?.value || 'left' : 'middle')
       )
     })
   )
   return {
     value: values.size === 1 ? selected.value[0]?.attrs[key] : undefined,
-    mixed: values.size > 1 || defaults.size > 1,
-    effective: defaults.size === 1 ? [...defaults][0] : undefined
+    mixed: values.size > 1 || effective.size > 1,
+    effective: effective.size === 1 ? [...effective][0] : undefined
   }
 }
 const align = computed(() => common('data-align'))

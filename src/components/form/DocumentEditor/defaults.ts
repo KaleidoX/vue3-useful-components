@@ -42,8 +42,8 @@ export function headingDefaults(level: number) {
   }
 }
 
-// New tables start with office typography. Clearing a zone restores live body inheritance.
-export const newTableAttributes = {
+// Shared defaults for the document table style. Never serialize these onto a new table.
+export const tableDefaults: Record<string, string> = {
   'data-head-font-family': bodyDefaults.css.fontFamily,
   'data-head-latin-font': bodyDefaults.latinFont,
   'data-head-font-size': pixels(10.5, 'pt'),

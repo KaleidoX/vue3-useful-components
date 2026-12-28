@@ -3,7 +3,6 @@ import { ref, computed } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { NodeSelection, type Transaction } from '@tiptap/pm/state'
 import { isInTable } from '@tiptap/pm/tables'
-import { newTableAttributes } from './defaults'
 import { validImage, customName, type CustomTag } from './protocol'
 import CommandPanel from './CommandPanel.vue'
 import TextEntry from './TextEntry.vue'
@@ -35,7 +34,6 @@ function insertTable(index: number) {
     .chain()
     .focus()
     .insertTable({ rows: rows.value, cols: cols.value, withHeaderRow: true })
-    .updateAttributes('table', newTableAttributes)
     .run()
   emit('done')
 }

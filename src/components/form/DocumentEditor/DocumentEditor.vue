@@ -9,7 +9,7 @@ import ParagraphInspector from './ParagraphInspector.vue'
 import { documentColors, usedColors } from './colors'
 import SelectionBubble from './SelectionBubble.vue'
 import TableOverlay from './TableOverlay.vue'
-import { bodyAlignment } from './tableAppearance'
+import { documentStyles } from './tableAppearance'
 import TableInspector from './TableInspector.vue'
 import StyleInspector from './StyleInspector.vue'
 import ToolButton from './ToolButton.vue'
@@ -46,10 +46,7 @@ watch(
 const styles = computed(() => library(overrides.value, props.customTags))
 const guides = ref(false)
 const bodyStyle = computed(() => styles.value.find((s) => s.tag === 'p' && s.id === 'body')!)
-provide(
-  bodyAlignment,
-  computed(() => bodyStyle.value.css.textAlign)
-)
+provide(documentStyles, styles)
 const panel = ref<'styles' | 'paragraph' | 'table'>()
 const editing = ref<Template>()
 function manage(style?: Template) {
@@ -142,7 +139,7 @@ watch(styles, () => {
     if (id && !styles.value.some((s) => s.tag === tagOf(node) && s.id === id))
       tr.setNodeAttribute(pos, 'data-style', null)
   })
-  if (tr.docChanged) e.view.dispatch(tr)
+  e.view.dispatch(tr.setMeta('documentTableStyles', true))
 })
 const documentTitle = computed(() => {
   let title = ''

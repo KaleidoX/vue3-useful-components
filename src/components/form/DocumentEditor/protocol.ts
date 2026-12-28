@@ -14,13 +14,7 @@ import { isInTable } from '@tiptap/pm/tables'
 import type { CSSProperties } from 'vue'
 import { paragraphAttribute, tableAttributes, cellAttributes } from './formatting'
 import { pixels } from './measure'
-import {
-  bodyDefaults,
-  headingDefaults,
-  documentTitleDefaults,
-  documentTitleId,
-  newTableAttributes
-} from './defaults'
+import { bodyDefaults, headingDefaults, documentTitleDefaults, documentTitleId } from './defaults'
 import { chineseFonts, latinFonts, fontStack } from './fonts'
 import { FullWidthTable } from './tableView'
 import { picture } from './picture'
@@ -34,6 +28,7 @@ export interface Template {
   label: string
   css: CSSProperties
   latinFont?: string
+  tableText?: Record<string, string>
   /** Spacing of body paragraphs inside a container, independent of its own margins. */
   paragraphSpacing?: Pick<CSSProperties, 'marginTop' | 'marginBottom'>
 }
@@ -57,6 +52,16 @@ const blockContainer: NodeViewConstructor = (node, view) => {
   const doc = view.dom.ownerDocument
   const rendered = DOMSerializer.renderSpec(doc, node.type.spec.toDOM!(node))
   if (!rendered.contentDOM || node.inlineContent) return rendered
+  if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
+    for (const [attr, field] of [
+      ['data-align', 'textAlign'],
+      ['data-vertical', 'verticalAlign'],
+      ['data-fill', 'fill']
+    ] as const) {
+      if (node.attrs[attr])
+        (rendered.dom as HTMLElement).style.setProperty('--cell-' + field, node.attrs[attr])
+    }
+  }
   const contentDOM = doc.createElement('div')
   contentDOM.className = 'doc-blocks'
   rendered.contentDOM.append(contentDOM)
@@ -193,7 +198,6 @@ function normalizePaste(body: HTMLElement) {
     if (el.tagName === 'TABLE') {
       for (const key of el.getAttributeNames())
         if (/^data-(head|body)-/.test(key)) el.removeAttribute(key)
-      for (const [key, value] of Object.entries(newTableAttributes)) el.setAttribute(key, value)
     }
   }
 }
@@ -385,6 +389,7 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
     addProseMirrorPlugins() {
       const serializer = DOMSerializer.fromSchema(this.editor.schema)
       return [
+        tableDecorations((table) => styleFor(table, templates())?.tableText),
         new Plugin({
           props: {
             clipboardSerializer: new DocumentClipboard(serializer.nodes, serializer.marks),
@@ -394,7 +399,6 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
               tableHeader: blockContainer,
               ...Object.fromEntries(custom.map((type) => [type.name, blockContainer]))
             },
-            decorations: tableDecorations,
             transformPastedHTML: (html, view) => prepare(html, isInTable(view.state), true),
             // Replacing complete top-level paragraphs must not merge the first pasted
             // heading or named style into the destination's first paragraph.

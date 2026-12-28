@@ -40,7 +40,7 @@ export const paragraphAttribute: Attribute = {
   }
 }
 
-function property(name: string, rule: RegExp, css?: (value: string) => string): Attribute {
+function property(name: string, rule: RegExp): Attribute {
   return {
     default: null,
     parseHTML: (el) => {
@@ -50,7 +50,7 @@ function property(name: string, rule: RegExp, css?: (value: string) => string): 
     renderHTML: (attrs) => {
       const value = attrs[name]
       if (!value || !rule.test(value)) return {}
-      return css ? { [name]: value, style: css(value) } : { [name]: value }
+      return { [name]: value }
     }
   }
 }
@@ -66,6 +66,8 @@ export const cellAttributes = {
   'data-vertical': property('data-vertical', textRules.verticalAlign)
 }
 export const tableAttributes = {
+  'data-head-inherit': property('data-head-inherit', /^body$/),
+  'data-body-inherit': property('data-body-inherit', /^body$/),
   'data-theme': property('data-theme', /^(all|header|first|striped|none)$/),
   'data-fill': property('data-fill', color),
   'data-borders': property('data-borders', /^(all|none|outer|inner)$/),
@@ -86,11 +88,7 @@ export const tableAttributes = {
       })
     )
   ),
-  'data-height': property(
-    'data-height',
-    /^\d{1,2}(?:\.\d{1,2})?$/,
-    (value) => '--grid-height:' + value + 'cm'
-  )
+  'data-height': property('data-height', /^\d{1,2}(?:\.\d{1,2})?$/)
 }
 export const lineSpacings = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 export function lineLabel(n: number) {

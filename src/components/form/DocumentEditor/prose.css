@@ -152,12 +152,7 @@
   width: 100%;
 }
 .doc-prose :deep(.tiptap :is(th, td)) {
-  position: relative;
   padding: 5px 10px;
-  vertical-align: var(--cell-verticalAlign, middle);
-  text-align: var(--cell-textAlign, inherit);
-  font-weight: inherit;
-  background: var(--cell-fill, transparent);
 }
 /* Explicit alignment is a cell property, including paragraphs pasted with their own alignment. */
 .doc-prose :deep(.tiptap :is(td, th)[data-align] :is(p, h1, h2, h3, h4, h5, h6)) {

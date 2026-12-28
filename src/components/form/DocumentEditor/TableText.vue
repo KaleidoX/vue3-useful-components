@@ -5,24 +5,36 @@ import type { Template } from './protocol'
 import CharacterFields from './CharacterFields.vue'
 import ParagraphSpacing from './ParagraphSpacing.vue'
 import AlignmentMenu from './AlignmentMenu.vue'
-import { zoneText, zoneKey, textFields, type Zone, type TextField } from './tableAppearance'
+import {
+  zoneText,
+  zoneBase,
+  zoneKey,
+  textFields,
+  type Zone,
+  type TextField
+} from './tableAppearance'
 import { lineLabel, lineSpacings } from './formatting'
 import ui from './controls.module.css'
-const props = defineProps<{ zone: Zone; attrs: Attrs; body: Template }>()
+const props = defineProps<{ zone: Zone; attrs: Attrs; body: Template; templateText?: Attrs }>()
 const emit = defineEmits<{ patch: [values: Record<string, string | null>] }>()
 const label = computed(() => (props.zone === 'head' ? '表头' : '表中正文'))
-const own = computed(() => zoneText(props.attrs, props.zone))
+const own = computed(() => zoneText(props.attrs, props.zone, props.templateText))
 const draft = computed(() => ({ ...props.body.css, ...own.value }))
 function patch(change: CSSProperties & { latinFont?: string }) {
   const update: Record<string, string | null> = {}
   for (const key of Object.keys(change) as TextField[]) {
     const value = change[key]
-    update[zoneKey(props.zone, key)] = value ? String(value) : null
+    const name = zoneKey(props.zone, key)
+    const inherited = zoneText({ ...props.attrs, [name]: null }, props.zone, props.templateText)
+    update[name] = value && String(value) !== inherited[key] ? String(value) : null
   }
   emit('patch', update)
 }
-function reset() {
-  emit('patch', Object.fromEntries(textFields.map((k) => [zoneKey(props.zone, k), null])))
+function reset(inherit = false) {
+  emit('patch', {
+    ...Object.fromEntries(textFields.map((k) => [zoneKey(props.zone, k), null])),
+    [zoneBase(props.zone)]: inherit ? 'body' : null
+  })
 }
 </script>
 <template>
@@ -42,7 +54,7 @@ function reset() {
       :value="own.lineHeight || ''"
       @change="patch({ lineHeight: ($event.target as HTMLSelectElement).value })"
     >
-      <option value="">继承正文</option>
+      <option value="">{{ attrs[zoneBase(zone)] ? '跟随正文' : '恢复默认' }}</option>
       <option v-for="n in lineSpacings" :key="n" :value="n">{{ lineLabel(n) }}</option>
     </select></label
   >
@@ -52,7 +64,7 @@ function reset() {
       :label="label + '水平对齐'"
       :value="own.textAlign"
       :effective="body.css.textAlign"
-      inherit="继承正文"
+      :inherit="attrs[zoneBase(zone)] ? '跟随正文' : '恢复默认'"
       @change="patch({ textAlign: $event as CSSProperties['textAlign'] })"
       ><template #default="{ nameOf }">{{ nameOf }}</template></AlignmentMenu
     >
@@ -65,7 +77,17 @@ function reset() {
       ><template #default="{ nameOf }">{{ nameOf }}</template></AlignmentMenu
     >
   </div>
-  <button type="button" :class="ui.button" @click="reset">恢复继承正文</button>
+  <div class="doc-align">
+    <button type="button" :class="ui.button" @click="reset()">恢复表格默认</button>
+    <button
+      type="button"
+      :class="ui.button"
+      :aria-pressed="attrs[zoneBase(zone)] === 'body'"
+      @click="reset(true)"
+    >
+      跟随正文
+    </button>
+  </div>
 </template>
 <style scoped>
 small {
