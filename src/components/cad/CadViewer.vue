@@ -52,7 +52,15 @@ const loadError = ref<string>()
 const load = async () => {
   loadError.value = undefined
   try {
+    // 必须在 await 之前捕获：getCurrentInstance 依赖同步调用上下文，
+    // Vue 在钩子回调首个 await 后会重置当前实例，之后再调用返回 null
+    const app = getCurrentInstance()?.appContext.app
     const mod = await import('@mlightcad/cad-viewer')
+    // MlCadViewer 内部 useI18n() 要求 app 已注册其 i18n 实例（原在 main.ts 静态注册，
+    // 会把整个 CAD/3D 栈拖进首屏 chunk）；在赋值 viewerComp（下一帧才渲染）前注册即满足时序
+    if (app && !(app as { __VUE_I18N_SYMBOL__?: unknown }).__VUE_I18N_SYMBOL__) {
+      app.use(mod.i18n)
+    }
     viewerComp.value = mod.MlCadViewer
   } catch (err) {
     loadError.value = err instanceof Error ? err.message : String(err)
