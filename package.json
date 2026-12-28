@@ -200,7 +200,22 @@
     "overrides": {
       "@blocknote/react@0.56.0>@tiptap/react": "3.32.1",
       "@tiptap/vue-3@3.20.0>@tiptap/extension-bubble-menu": "3.20.0",
-      "@tiptap/vue-3@3.20.0>@tiptap/extension-floating-menu": "3.20.0"
+      "@tiptap/vue-3@3.20.0>@tiptap/extension-floating-menu": "3.20.0",
+      "@tiptap/core@3.20.0": "3.32.1",
+      "@tiptap/pm@3.20.0": "3.32.1",
+      "echarts@5": "6.1.0",
+      "es-toolkit@1.52.0": "1.54.0",
+      "esbuild@0.27": "0.28.2",
+      "glob@13": "14.0.6",
+      "i18next@20": "26.3.4",
+      "katex@0.16": "0.19.1",
+      "minimatch@10": "11.0.28",
+      "parse5@<8.1.1": "8.1.1",
+      "terser@<5.51.3": "5.51.4",
+      "undici@5": "6.29.1",
+      "uuid@<11.1.1": "11.1.1",
+      "vue-i18n@11.2.8": "11.4.25",
+      "zod@3": "4.6.7"
     }
   }
 }
