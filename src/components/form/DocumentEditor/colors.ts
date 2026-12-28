@@ -33,7 +33,7 @@ export function usedColors(editor: Editor, styles: Template[]) {
 }
 export function applyTextAttribute(
   editor: Editor,
-  key: 'color' | 'backgroundColor' | 'fontFamily' | 'fontSize',
+  key: 'color' | 'backgroundColor',
   value?: string
 ) {
   const { state, view } = editor

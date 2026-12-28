@@ -2,11 +2,11 @@
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { sizeChoices, sizeCss, sizeLabel } from './measure'
-import { chineseFonts, latinFonts } from './protocol'
+import { chineseFonts, latinFonts } from './fonts'
 import ui from './controls.module.css'
 
 const props = defineProps<{
-  kind: 'font' | 'chinese' | 'latin' | 'size'
+  kind: 'chinese' | 'latin' | 'size'
   label: string
   inputId?: string
   value?: string | number
@@ -23,12 +23,7 @@ const options = computed(() => {
       ? [current.value, ...sizeChoices]
       : sizeChoices
   }
-  const fonts =
-    props.kind === 'chinese'
-      ? chineseFonts
-      : props.kind === 'latin'
-        ? latinFonts
-        : [...chineseFonts, ...latinFonts]
+  const fonts = props.kind === 'chinese' ? chineseFonts : latinFonts
   return Array.from(new Set(['', ...fonts, current.value]))
 })
 function caption(value: string) {
@@ -156,7 +151,7 @@ function keydown(event: KeyboardEvent) {
     class="doc-picker"
     :class="[
       layout === 'field' ? [ui.field, 'doc-picker-field'] : 'doc-picker-tool',
-      { 'doc-picker-size': size, 'doc-open': open }
+      { 'doc-picker-size': size, 'doc-picker-latin': kind === 'latin', 'doc-open': open }
     ]"
   >
     <input
@@ -229,9 +224,12 @@ function keydown(event: KeyboardEvent) {
 }
 .doc-picker-tool {
   flex: none;
-  width: 98px;
+  width: 78px;
   height: var(--doc-control);
   --doc-field-arrow: 20px;
+}
+.doc-picker-tool.doc-picker-latin {
+  width: 152px;
 }
 .doc-picker-tool.doc-picker-size {
   width: 66px;

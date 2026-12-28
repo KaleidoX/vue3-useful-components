@@ -1,5 +1,6 @@
 import type { ParagraphFormat } from './formatting'
 import type { Transaction } from '@tiptap/pm/state'
+import { documentTitleId } from './defaults'
 import type { Editor } from '@tiptap/vue-3'
 import type { Node, ResolvedPos } from '@tiptap/pm/model'
 import { defaultStyleId, styleFor, tagOf, type Template } from './protocol'
@@ -39,7 +40,18 @@ export function bodyAt(at: ResolvedPos, body: Template, styles: Template[]): Tem
     if (node.type.name === 'tableHeader' || node.type.name === 'tableCell') {
       cell = zoneText(at.node(d - 2).attrs, node.type.name === 'tableHeader' ? 'head' : 'body')
     }
-    const spacing = styleFor(node, styles)?.paragraphSpacing
+    const container = styleFor(node, styles)
+    if (container && !node.isTextblock) {
+      if (container.css.fontFamily) css.fontFamily = container.css.fontFamily
+      if (container.latinFont) latinFont = container.latinFont
+    }
+    if (node.type.name === 'listItem' || node.type.name === 'blockquote' || cell) {
+      css.textIndent = '0em'
+      css.paddingInlineStart = '0em'
+      css.marginInlineStart = '0em'
+      css.marginInlineEnd = '0em'
+    }
+    const spacing = container?.paragraphSpacing
     if (spacing?.marginTop != null) css.marginTop = spacing.marginTop
     if (spacing?.marginBottom != null) css.marginBottom = spacing.marginBottom
   }
@@ -65,6 +77,26 @@ export function formatParagraph(
   const next = patch ? { ...current, ...patch } : {}
   for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key]
   tr.setNodeAttribute(pos, 'paragraphFormat', Object.keys(next).length ? next : null)
+}
+// At the caret clear the current paragraph. A partial selection only clears its own marks.
+export function clearFormatting(editor: Editor) {
+  const { state, view } = editor
+  const { selection, tr } = state
+  const marks = Object.values(state.schema.marks).filter((type) => type.name !== 'link')
+  for (const { node, pos } of paragraphs(editor)) {
+    const start = pos + 1
+    const end = start + node.content.size
+    for (const { $from, $to } of selection.ranges) {
+      const from = selection.empty ? start : Math.max(start, $from.pos)
+      const to = selection.empty ? end : Math.min(end, $to.pos)
+      if (from > to) continue
+      if (from === start && to === end && node.attrs.paragraphFormat) formatParagraph(tr, pos, null)
+      if (from < to) for (const mark of marks) tr.removeMark(from, to, mark)
+    }
+  }
+  if (selection.empty) for (const mark of marks) tr.removeStoredMark(mark)
+  view.dispatch(tr)
+  view.focus()
 }
 export function setParagraphs(e: Editor, patch: ParagraphFormat | null, reset = false) {
   const tr = e.state.tr
@@ -103,9 +135,11 @@ export function styleOptions(editor: Editor, styles: Template[]) {
         ? 10
         : s.tag === 'p' && s.id === 'body'
           ? 0
-          : heading && s.id === 'title'
-            ? Number(s.tag[1])
-            : 8
+          : s.tag === 'p' && s.id === documentTitleId
+            ? 1
+            : heading && s.id === 'title'
+              ? Number(s.tag[1]) + 1
+              : 8
       return [{ s, targets, active, rank }]
     })
     .sort((a, b) => a.rank - b.rank)

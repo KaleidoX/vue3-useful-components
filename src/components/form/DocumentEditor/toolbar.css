@@ -51,7 +51,15 @@
 .doc-narrow {
   display: none;
 }
-@container doc-editor (max-width:1080px) {
+@container doc-editor (max-width:360px) {
+  .doc-insert-label {
+    display: none;
+  }
+  .doc-plus {
+    margin-inline-end: 0;
+  }
+}
+@container doc-editor (max-width:840px) {
   .doc-wide {
     display: none;
   }

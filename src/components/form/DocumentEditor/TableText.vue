@@ -30,7 +30,7 @@ function reset() {
   <CharacterFields
     :draft="draft"
     :prefix="label"
-    :latin-font="own.latinFont"
+    :latin-font="own.latinFont || body.latinFont"
     highlight
     @patch="patch"
     @latin="patch({ latinFont: $event })"

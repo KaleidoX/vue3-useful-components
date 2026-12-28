@@ -100,7 +100,9 @@ function save() {
             :class="ui.button"
             :title="name"
             :aria-label="name"
-            :aria-pressed="(attrs['data-theme'] || 'header') === mode"
+            :aria-pressed="
+              (attrs['data-theme'] || (attrs['data-fill'] ? 'header' : 'none')) === mode
+            "
             @click="patch['data-theme'] = mode"
           >
             <span aria-hidden="true">

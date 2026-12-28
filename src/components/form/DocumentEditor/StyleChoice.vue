@@ -52,7 +52,7 @@ function preview(sample: Template) {
       type="button"
       :class="[ui.button, 'doc-edit']"
       :aria-label="'修改' + sample.label"
-      title="修改样式"
+      :title="'修改' + sample.label + '样式'"
       data-secondary
       @click="$emit('edit')"
     >
@@ -97,7 +97,7 @@ function preview(sample: Template) {
 .doc-edit {
   position: absolute;
   right: 4px;
-  opacity: 0;
+  opacity: 0.7;
   color: var(--doc-muted);
 }
 .doc-choice:hover .doc-edit,

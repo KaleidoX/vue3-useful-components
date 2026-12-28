@@ -2,7 +2,8 @@
 import { computed, provide, ref, watch, onMounted } from 'vue'
 import { useEditor } from '@tiptap/vue-3'
 import { useElementSize } from '@vueuse/core'
-import { pixels, margins, papers, type Paper } from './measure'
+import { documentTitleId } from './defaults'
+import { pixels, defaultMargins, papers, type Paper } from './measure'
 import StyleManager from './StyleManager.vue'
 import ParagraphInspector from './ParagraphInspector.vue'
 import { documentColors, usedColors } from './colors'
@@ -20,6 +21,7 @@ import {
   headings,
   library,
   prepare,
+  styleFor,
   tagOf,
   type Template,
   type CustomTag
@@ -54,6 +56,10 @@ function manage(style?: Template) {
   panel.value = 'styles'
   editing.value = style
 }
+function editBlockStyle(pos: number) {
+  const node = editor.value?.state.doc.nodeAt(pos)
+  if (node) manage(styleFor(node, styles.value))
+}
 function closePanel() {
   panel.value = undefined
   editing.value = undefined
@@ -83,7 +89,7 @@ function saveStyle(s: Template, remove = false) {
   emit('update:styles', overrides.value)
   manage()
 }
-const edges = ref(margins(2.54, 3.18))
+const edges = ref(defaultMargins())
 const layout = computed(() => {
   const zoomStyle = { zoom: zoom.value / 100 }
   if (paper.value === 'full') return zoomStyle
@@ -137,6 +143,14 @@ watch(styles, () => {
       tr.setNodeAttribute(pos, 'data-style', null)
   })
   if (tr.docChanged) e.view.dispatch(tr)
+})
+const documentTitle = computed(() => {
+  let title = ''
+  editor.value?.state.doc.forEach((node) => {
+    if (!title && node.type.name === 'paragraph' && node.attrs['data-style'] === documentTitleId)
+      title = node.textContent.slice(0, 60)
+  })
+  return title
 })
 const outline = computed(() => {
   const items: { pos: number; label: string; level: number }[] = []
@@ -224,6 +238,7 @@ function convert(type: string) {
         ><slot
           name="title"
           :title="
+            documentTitle ||
             outline.find((item) => item.level === 1)?.label ||
             editor.state.doc.firstChild?.textContent.slice(0, 60)
           "
@@ -268,6 +283,7 @@ function convert(type: string) {
         <div class="doc-sheet" :style="layout" :data-paper="paper">
           <DocumentContent :editor="editor" :styles="styles" />
           <BlockHandle
+            @edit-style="editBlockStyle"
             @settings="panel = $event"
             :editor="editor"
             :types="types"

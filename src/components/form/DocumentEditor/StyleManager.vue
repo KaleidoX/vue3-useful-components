@@ -28,7 +28,8 @@ function create() {
   const tag = tagOf(node)
   const inherited = paragraphStyle(e, current.value, props.styles)
   const css = { ...inherited?.css, ...node.attrs.paragraphFormat }
-  for (const [key, value] of Object.entries(e.getAttributes('format'))) if (value) css[key] = value
+  const { latinFont, ...format } = e.getAttributes('format')
+  for (const [key, value] of Object.entries(format)) if (value) css[key] = value
   if (e.isActive('bold')) css.fontWeight = 700
   if (e.isActive('italic')) css.fontStyle = 'italic'
   if (e.isActive('underline')) css.textDecoration = 'underline'
@@ -37,7 +38,7 @@ function create() {
     id: 'style-' + crypto.randomUUID(),
     label: '',
     css,
-    latinFont: e.getAttributes('format').fontFamily ? undefined : inherited?.latinFont,
+    latinFont: latinFont || inherited?.latinFont,
     userDefined: true
   })
 }

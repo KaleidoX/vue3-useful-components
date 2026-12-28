@@ -1,6 +1,13 @@
 /* Only components that opt in receive control styling. The title slot and prose are separate. */
 .theme {
   color-scheme: light;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
   --doc-surface: #fff;
   --doc-canvas: #efefef;
   --doc-ink: #252628;
@@ -26,6 +33,26 @@
   --doc-radius: 5px;
   --doc-popover-shadow: 0 3px 12px rgb(26 39 64 / 10%);
   --doc-paper-shadow: 0 1px 5px rgb(34 53 86 / 7%);
+}
+
+.theme,
+.theme *,
+.theme *::before,
+.theme *::after {
+  box-sizing: border-box;
+}
+
+.button,
+.select,
+.field,
+.nativeControl {
+  margin: 0;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  vertical-align: middle;
 }
 
 .group {
@@ -103,7 +130,6 @@ label:has(> .nativeControl:focus-visible) {
   accent-color: var(--doc-accent);
 }
 .select {
-  appearance: auto;
   padding-inline: 5px;
 }
 @container doc-editor (max-width: 650px) {
@@ -126,8 +152,11 @@ label:has(> .nativeControl:focus-visible) {
   height: var(--doc-field-height);
 }
 .field {
-  padding-inline: var(--doc-field-padding);
+  appearance: none;
+  padding: 0 var(--doc-field-padding);
+  box-shadow: none;
 }
+.select,
 select.field {
   appearance: none;
   padding-inline-end: var(--doc-field-arrow);

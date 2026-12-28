@@ -10,7 +10,11 @@ import type { Editor } from '@tiptap/vue-3'
 import { Selection } from '@tiptap/pm/state'
 
 const props = defineProps<{ editor: Editor; types: Record<string, string> }>()
-const emit = defineEmits<{ convert: [type: string]; settings: [kind: 'paragraph' | 'table'] }>()
+const emit = defineEmits<{
+  convert: [type: string]
+  settings: [kind: 'table']
+  editStyle: [pos: number]
+}>()
 const root = ref<HTMLElement>()
 const top = ref(0),
   pos = ref(-1),
@@ -144,7 +148,7 @@ const settings = computed(() => {
   if (pos.value < 0 || !open.value) return undefined
   const type = props.editor.state.doc.nodeAt(pos.value)?.type.name
   if (type === 'table') return '表格设置'
-  if (type === 'heading' || type === 'paragraph') return '段落设置'
+  if (type === 'heading' || type === 'paragraph') return '修改当前样式'
   return undefined
 })
 function canConvert() {
@@ -176,7 +180,8 @@ function action(key: string) {
     if (state.selection.from <= at || state.selection.to >= end) {
       view.dispatch(state.tr.setSelection(Selection.near(state.doc.resolve(at + 1))))
     }
-    emit('settings', node.type.name === 'table' ? 'table' : 'paragraph')
+    if (node.type.name === 'table') emit('settings', 'table')
+    else emit('editStyle', at)
     return
   }
   const tr = state.tr
@@ -238,7 +243,7 @@ function action(key: string) {
       @keydown.esc.capture.stop.prevent="escape"
       ><div class="doc-menu" ref="menu">
         <template v-if="!converting">
-          <div v-if="settings === '段落设置'" class="doc-quick">
+          <div v-if="settings === '修改当前样式'" class="doc-quick">
             <ToolButton
               v-for="key in ['paragraph', 'h1', 'h2', 'h3']"
               :key="key"
@@ -254,7 +259,7 @@ function action(key: string) {
               icon="i-lucide:list-ordered"
               @click="action('orderedList')"
             />
-            <ToolButton label="段落设置" icon="i-lucide:pilcrow" @click="action('settings')" />
+            <ToolButton label="修改当前样式" icon="i-lucide:pilcrow" @click="action('settings')" />
             <ToolButton label="更多转换" icon="i-lucide:ellipsis" @click="switchMenu" />
           </div>
           <button

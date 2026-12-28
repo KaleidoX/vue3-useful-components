@@ -54,8 +54,10 @@ export const papers = {
   Letter: { name: 'Letter', width: 21.59, height: 27.94 }
 }
 export type Paper = keyof typeof papers
+const normal = { name: '普通', vertical: 2.5, horizontal: 2.5 }
+export const defaultMargins = () => margins(normal.vertical, normal.horizontal)
 export const presets = [
-  { name: '普通', vertical: 2.54, horizontal: 3.18 },
+  normal,
   { name: '窄', vertical: 1.27, horizontal: 1.27 },
   { name: '适中', vertical: 2.54, horizontal: 1.91 },
   { name: '宽', vertical: 2.54, horizontal: 5.08 }

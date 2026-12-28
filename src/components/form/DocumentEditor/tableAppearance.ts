@@ -1,4 +1,6 @@
 import type { Attrs } from '@tiptap/pm/model'
+import { fontStack } from './fonts'
+import { bodyDefaults } from './defaults'
 import type { CSSProperties, ComputedRef, InjectionKey } from 'vue'
 export const bodyAlignment: InjectionKey<ComputedRef<string | undefined>> =
   Symbol('document body alignment')
@@ -58,8 +60,10 @@ export function fillAt(attrs: Attrs, isHeader: boolean, row: number, col: number
         : row % 2 === 0
           ? 'color-mix(in srgb,' + color + ' 40%, white)'
           : 'transparent'
-    default:
+    case 'header':
       return isHeader ? attrs['data-fill'] || '#edf4f6' : 'transparent'
+    default:
+      return isHeader && attrs['data-fill'] ? attrs['data-fill'] : 'transparent'
   }
 }
 export function cellVariables(
@@ -75,11 +79,7 @@ export function cellVariables(
     const value = attrs[zoneKey(zone, key)]
     if (value)
       values['--cell-' + key] =
-        key === 'latinFont'
-          ? JSON.stringify(value) + ','
-          : key === 'fontFamily'
-            ? JSON.stringify(value)
-            : value
+        key === 'latinFont' || key === 'fontFamily' ? fontStack(value) : value
   }
   if (cell['data-align']) values['--cell-textAlign'] = cell['data-align']
   if (cell['data-vertical']) values['--cell-verticalAlign'] = cell['data-vertical']
@@ -89,8 +89,8 @@ export function cellVariables(
 
 const cellDefaults: Partial<Record<TextField, string>> = {
   textDecoration: 'none',
-  marginTop: 'var(--doc-before, 0.55em)',
-  marginBottom: 'var(--doc-after, 0.55em)'
+  marginTop: '0px',
+  marginBottom: '0px'
 }
 
 // Apply the current body template first. Missing table properties remain live when the template changes.
@@ -108,12 +108,8 @@ export function cellTextCSS(body: CSSProperties, latinFont?: string) {
     const value = 'var(--cell-' + key + ', ' + fallback + ')'
     Object.assign(style, { [key]: value })
   }
-  const latin = latinFont ? JSON.stringify(latinFont) + ',' : ''
-  style.fontFamily =
-    'var(--cell-latinFont,' +
-    latin +
-    ') var(--cell-fontFamily,' +
-    (body.fontFamily || 'system-ui') +
-    ')'
+  const latin = fontStack(latinFont || bodyDefaults.latinFont)
+  const chinese = fontStack(body.fontFamily || bodyDefaults.css.fontFamily)
+  style.fontFamily = `var(--cell-latinFont, ${latin}), var(--cell-fontFamily, ${chinese})`
   return style
 }

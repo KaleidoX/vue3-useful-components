@@ -21,11 +21,11 @@ export function includesEdge(scope: Scope, edge: Edge | 'inner') {
 }
 export function baseLine(attrs: Attrs): string {
   return (
-    (attrs['data-weight'] || '0.75') +
+    (attrs['data-weight'] || '0.5') +
     'pt ' +
     (attrs['data-stroke'] || 'solid') +
     ' ' +
-    (attrs['data-line'] || '#bbc7d3')
+    (attrs['data-line'] || '#000000')
   )
 }
 export function borderFor(attrs: Attrs, edge: Edge | 'inner') {

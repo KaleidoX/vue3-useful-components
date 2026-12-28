@@ -11,7 +11,7 @@ import InsertTools from './InsertTools.vue'
 import SelectionTools from './SelectionTools.vue'
 import TextTools from './TextTools.vue'
 import FormatTools from './FormatTools.vue'
-import { styleOptions } from './selection'
+import { paragraphStyle, styleOptions } from './selection'
 import PageTools from './PageTools.vue'
 import type { Paper, Margins } from './measure'
 import StyleGallery from './StyleGallery.vue'
@@ -36,9 +36,12 @@ const gallery = computed(() => {
     return options.value.filter((o) => o.s.tag === (image.value ? 'img' : 'pre'))
   return options.value
 })
-const textStyle = computed(
-  () => options.value.find(({ active, targets }) => active && targets[0]?.node.isTextblock)?.s.css
-)
+const current = computed(() => {
+  const target = options.value.find(({ active, targets }) => active && targets[0]?.node.isTextblock)
+    ?.targets[0]
+  return target && paragraphStyle(props.editor, target, props.styles)
+})
+const textStyle = computed(() => current.value?.css)
 </script>
 <template>
   <header
@@ -84,42 +87,22 @@ const textStyle = computed(
           :options="gallery"
           @manage="emit('manage', $event)"
         />
-        <template v-if="!image && !code && !table">
-          <span :class="ui.divider" />
-          <FormatTools :base="textStyle" class="doc-wide" section="font" :editor="editor" />
-        </template>
         <template v-if="!image && !code">
+          <span :class="ui.divider" />
           <TextTools :base="textStyle" :compact="small" :editor="editor" />
           <span :class="ui.divider"
         /></template>
         <div class="doc-strip">
           <template v-if="!image && !code && !table">
-            <FormatTools
-              :base="textStyle"
-              class="doc-wide"
-              section="paragraph"
-              @paragraph="emit('settings', 'paragraph')"
-              :editor="editor"
-            />
+            <FormatTools :base="textStyle" class="doc-wide" :editor="editor" />
             <CommandPanel
               :editor="editor"
               class="doc-narrow"
               label="更多格式"
               icon="i-lucide:ellipsis"
             >
-              <template #default="{ dismiss }"
-                ><FormatTools
-                  :base="textStyle"
-                  section="all"
-                  :ink="small"
-                  @paragraph="
-                    () => {
-                      dismiss()
-                      emit('settings', 'paragraph')
-                    }
-                  "
-                  :editor="editor" /></template
-            ></CommandPanel>
+              <FormatTools :base="textStyle" expanded :ink="small" :editor="editor" />
+            </CommandPanel>
           </template>
           <SelectionTools
             v-else
@@ -130,7 +113,9 @@ const textStyle = computed(
           />
           <CommandPanel v-if="!image && !code" label="快速插入" :editor="editor">
             <template #trigger
-              ><i class="i-lucide:circle-plus doc-plus" /><span v-if="!table || !small"
+              ><i class="i-lucide:circle-plus doc-plus" /><span
+                v-if="!table || !small"
+                class="doc-insert-label"
                 >插入</span
               ></template
             >

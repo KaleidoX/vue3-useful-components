@@ -53,8 +53,8 @@ const confirmButton = ref<HTMLButtonElement>()
   >
     <template #preview
       ><div :class="ui.preview">
-        <small>这是一段正文</small>
-        <div :style="[preview, spacing]">Aa 123 样式示例文本</div>
+        <small>上一段正文</small>
+        <div :style="[preview, spacing]">项目实施方案 ABC 2026<br />中西文混排效果预览</div>
         <small>这是一段正文</small>
       </div></template
     >
@@ -98,7 +98,7 @@ const confirmButton = ref<HTMLButtonElement>()
         :class="[ui.button, ui.danger]"
         @click="emit('remove')"
       >
-        {{ initial.userDefined ? '确认删除' : '确认还原' }}
+        {{ initial.userDefined ? '确认删除' : '确认恢复默认' }}
       </button>
       <button type="button" :class="ui.button" @click="removing = false">保留</button>
     </div>
@@ -109,7 +109,7 @@ const confirmButton = ref<HTMLButtonElement>()
         :class="[ui.button, ui.danger]"
         @click="showRemove"
       >
-        {{ initial.userDefined ? '删除样式' : '还原样式' }}
+        {{ initial.userDefined ? '删除样式' : '恢复默认' }}
       </button></template
     >
   </DocumentSettingsPanel>

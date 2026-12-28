@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/core'
 import DocumentEditor from '../DocumentEditor.vue'
 import { extensions, library, prepare } from '../protocol'
-
 const cleanups: Array<() => void> = []
 afterEach(() => {
   cleanups.splice(0).forEach((clean) => clean())
@@ -53,6 +52,56 @@ it('点击单元格后立即粘贴，使用刚落下的光标而不是上一段�
   expect(editor.getHTML()).toBe(
     '<p>表前</p>' + cell('<p>前</p><p>甲</p><h2>乙</h2><ul><li><p>丙</p></li></ul><p>后</p>')
   )
+})
+it('外部粘贴去掉排版覆盖，保留结构和强调，内部复制保留自身样式', () => {
+  const editor = open('<p></p>')
+  const html =
+    '<h2 style="line-height:3;margin-top:20pt">章节</h2><p style="text-indent:3em;margin-bottom:5pt"><span data-latin-font="Arial" style="font-family:黑体;font-size:24pt"><strong>正文</strong><s>删除</s></span></p>'
+  editor.view.pasteHTML(html, new Event('paste') as ClipboardEvent)
+  expect(editor.getHTML()).toBe('<h2>章节</h2><p><strong>正文</strong><s>删除</s></p>')
+  const source = open(
+    '<p data-style="lead"><em>导语</em></p><h3 style="text-align: right">章节</h3>'
+  )
+  source.commands.setTextSelection({ from: 1, to: source.state.doc.content.size - 1 })
+  const copy = source.view.serializeForClipboard(source.state.selection.content())
+  editor.commands.setTextSelection({ from: 1, to: editor.state.doc.content.size - 1 })
+  const paste = new Event('paste') as ClipboardEvent
+  Object.defineProperty(paste, 'clipboardData', { value: { getData: () => copy.dom.innerHTML } })
+  editor.view.pasteHTML(copy.dom.innerHTML, paste)
+  expect(editor.getHTML()).toBe(source.getHTML())
+})
+it('清除格式保留标题层级、样式和链接，移除直接排版与强调', async () => {
+  const wrapper = mount(DocumentEditor, {
+    props: {
+      modelValue:
+        '<h2 data-style="title" style="text-align:center"><strong>标题</strong><a href="https://example.com"><u>链接</u></a></h2>'
+    }
+  })
+  cleanups.push(() => wrapper.unmount())
+  await flushPromises()
+  await wrapper.get('button[aria-label="清除格式"]').trigger('click')
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+    '<h2 data-style="title">标题<a href="https://example.com">链接</a></h2>'
+  ])
+})
+it('标书段落独立回读中西文字体、局部强调、固定磅值和字符缩进', () => {
+  const editor = open(
+    '<p style="line-height:22pt;text-indent:2em;text-align:justify"><strong>项目 Vue 3</strong></p>'
+  )
+  editor.chain().selectAll().setMark('format', { latinFont: 'Arial' }).run()
+  const latinOnly = editor.getHTML()
+  expect(latinOnly).toContain('data-latin-font="Arial"')
+  expect(latinOnly).not.toContain('data-font-family')
+  const next = open(latinOnly)
+  next.chain().selectAll().setMark('format', { fontFamily: '仿宋' }).run()
+  const html = next.getHTML()
+  expect(html).toContain('data-font-family="仿宋"')
+  expect(html).toContain('data-latin-font="Arial"')
+  expect(html).toContain('<strong>')
+  expect(html).toContain('line-height: 22pt')
+  expect(html).toContain('text-indent: 2em')
+  expect(open(html).getHTML()).toBe(html)
+  expect(open('<p><span data-latin-font="url(x)">ABC</span></p>').getHTML()).toBe('<p>ABC</p>')
 })
 it('命令插入表格后仍无嵌套', () => {
   const editor = open(cell('<p>前</p><p>后</p>'))
@@ -106,8 +155,9 @@ it('打开插入与视图菜单时常用格式始终可见且不重复', async (
       expect(buttons).toHaveLength(1)
       expect(buttons[0]!.isVisible()).toBe(true)
     }
-    expect(wrapper.find('[role="combobox"][aria-label="字体"]').exists()).toBe(true)
-    expect(wrapper.find('[role="combobox"][aria-label="字号"]').exists()).toBe(true)
+    for (const label of ['选区中文字体', '选区西文字体', '字号', '行距和段落设置'])
+      expect(wrapper.find('[aria-label="' + label + '"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="段落对齐"]').exists()).toBe(true)
   }
 })
 it('从样式库切换正文与高级标题，同步协议、选中态和大纲', async () => {
@@ -118,6 +168,15 @@ it('从样式库切换正文与高级标题，同步协议、选中态和大纲'
   cleanups.push(() => wrapper.unmount())
   await flushPromises()
   const style = (label: string) => wrapper.get('button[title="' + label + '"]')
+  await wrapper.get('button[aria-label="展开样式库"]').trigger('click')
+  await style('文档标题').trigger('click')
+  await vi.waitFor(() =>
+    expect(wrapper.get('.tiptap p').attributes('data-style')).toBe('document-title')
+  )
+  expect(wrapper.find('aside .doc-outline-item').exists()).toBe(false)
+  expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+    '<p data-style="document-title">第一节</p><p>内容</p>'
+  ])
   await wrapper.get('button[aria-label="展开样式库"]').trigger('click')
   await style('标题 4').trigger('click')
   await vi.waitFor(() => expect(wrapper.get('aside button[aria-current]').text()).toBe('第一节'))
@@ -199,11 +258,8 @@ it.each([
   await click('关闭样式管理')
   if (tag === 'table') await click('段落设置')
   else {
-    await click('行距和段落设置')
-    await wrapper
-      .findAll('button')
-      .find((button) => button.text() === '段落设置…')!
-      .trigger('click')
+    await click('展开样式库')
+    await click('修改' + label)
   }
   expect(field('段前').element.value).toBe('0')
   expect(field('段后').element.value).toBe('4.5')
@@ -220,19 +276,15 @@ it('表格分区间距独立保存，过滤非法尺寸并在 HTML 重建后保�
   expect(open(html).getHTML()).toBe(html)
 })
 
-it('段落设置允许取消，确认时保留原有格式和行内标记', async () => {
+it('表格段落设置允许取消，确认时保留原有格式和行内标记', async () => {
   const wrapper = mount(DocumentEditor, {
     attachTo: document.body,
-    props: { modelValue: '<p style="text-align: right;"><strong>记录</strong></p>' }
+    props: { modelValue: cell('<p style="text-align: right;"><strong>记录</strong></p>') }
   })
   cleanups.push(() => wrapper.unmount())
   await flushPromises()
   const panel = async () => {
-    await wrapper.get('button[aria-label="行距和段落设置"]').trigger('click')
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === '段落设置…')!
-      .trigger('click')
+    await wrapper.get('button[aria-label="段落设置"]').trigger('click')
     await wrapper.get('input[aria-label="段前"]').setValue('6')
   }
   await panel()
@@ -422,15 +474,16 @@ it('中西文字体和字号随样式保存，修改时保留选择且不改正�
       .find((option) => option.text() === value)!
       .trigger('click')
   }
-  await choose('中文字体', '宋体')
+  expect(picker('中文字体').element.value).toBe('宋体')
+  await choose('中文字体', '黑体')
   await choose('西文字体', 'Georgia')
   await choose('样式字号', '小一')
   await wrapper.get('form[aria-label="修改样式"]').trigger('submit')
   expect(wrapper.emitted('update:styles')?.at(-1)?.[0]).toMatchObject([
-    { tag: 'h1', latinFont: 'Georgia', css: { fontFamily: '宋体', fontSize: '32px' } }
+    { tag: 'h1', latinFont: 'Georgia', css: { fontFamily: '黑体', fontSize: '32px' } }
   ])
   await button('修改标题 1').trigger('click')
-  expect(picker('中文字体').element.value).toBe('宋体')
+  expect(picker('中文字体').element.value).toBe('黑体')
   expect(picker('西文字体').element.value).toBe('Georgia')
   expect(picker('样式字号').element.value).toBe('小一')
   expect(wrapper.emitted('update:modelValue')).toBeUndefined()

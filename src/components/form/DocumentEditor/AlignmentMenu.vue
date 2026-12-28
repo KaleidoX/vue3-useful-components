@@ -26,7 +26,9 @@ const icons: Record<string, string> = {
 const options = computed<Record<string, string>>(() =>
   props.vertical ? verticalOptions : horizontal
 )
-const current = computed(() => props.value || props.effective || (props.vertical ? 'top' : 'left'))
+const current = computed(
+  () => props.value || props.effective || (props.vertical ? 'middle' : 'left')
+)
 function select(value?: string) {
   open.value = false
   emit('change', value)

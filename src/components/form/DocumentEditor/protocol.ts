@@ -14,6 +14,14 @@ import { isInTable } from '@tiptap/pm/tables'
 import type { CSSProperties } from 'vue'
 import { paragraphAttribute, tableAttributes, cellAttributes } from './formatting'
 import { pixels } from './measure'
+import {
+  bodyDefaults,
+  headingDefaults,
+  documentTitleDefaults,
+  documentTitleId,
+  newTableAttributes
+} from './defaults'
+import { chineseFonts, latinFonts, fontStack } from './fonts'
 import { FullWidthTable } from './tableView'
 import { picture } from './picture'
 import { tableDecorations } from './borders'
@@ -29,24 +37,18 @@ export interface Template {
   /** Spacing of body paragraphs inside a container, independent of its own margins. */
   paragraphSpacing?: Pick<CSSProperties, 'marginTop' | 'marginBottom'>
 }
-export const chineseFonts = ['宋体', '黑体', '微软雅黑', '楷体', '仿宋', '苹方']
-export const latinFonts = [
-  'Arial',
-  'Calibri',
-  'Georgia',
-  'Times New Roman',
-  'Verdana',
-  'Courier New'
-]
 export function templateCSS({
   css,
   latinFont
 }: Pick<Template, 'css' | 'latinFont'>): CSSProperties {
-  if (!latinFont) return css
+  if (!latinFont && !css.fontFamily) return css
   // The Latin face is tried first. CJK glyphs fall through to the Chinese face.
   return {
     ...css,
-    fontFamily: [JSON.stringify(latinFont), css.fontFamily || 'system-ui'].join(', ')
+    fontFamily: [
+      fontStack(latinFont || bodyDefaults.latinFont),
+      fontStack(css.fontFamily || bodyDefaults.css.fontFamily)
+    ].join(', ')
   }
 }
 // Keep native list markers and table cells. Only the editor needs a flex container
@@ -100,7 +102,8 @@ export function styleFor(node: Node, styles: Template[]) {
 }
 export function library(styles: Template[] = [], tags: CustomTag[] = []) {
   const builtins: Template[] = [
-    { tag: 'p', id: 'body', label: '正文', css: { fontSize: pixels(12, 'pt') } },
+    { tag: 'p', id: 'body', label: '正文', ...bodyDefaults },
+    { tag: 'p', id: documentTitleId, label: '文档标题', ...documentTitleDefaults },
     {
       tag: 'p',
       id: 'lead',
@@ -122,7 +125,7 @@ export function library(styles: Template[] = [], tags: CustomTag[] = []) {
         tag: 'h' + level,
         id: 'title',
         label: '标题 ' + level,
-        css: { fontWeight: 700, fontSize: pixels([22, 18, 16, 15, 14, 12][level - 1]!, 'pt') }
+        css: {}
       },
       {
         tag: 'h' + level,
@@ -132,7 +135,7 @@ export function library(styles: Template[] = [], tags: CustomTag[] = []) {
       }
     ])
   ]
-  return Array.from(
+  const samples = Array.from(
     new Map(
       [...builtins, ...tags.flatMap((t) => t.styles ?? []), ...styles].map((s) => [
         s.tag + '/' + s.id,
@@ -140,12 +143,66 @@ export function library(styles: Template[] = [], tags: CustomTag[] = []) {
       ])
     ).values()
   )
+  return samples.map((s) => {
+    const defaults =
+      s.tag === 'p'
+        ? s.id === documentTitleId
+          ? documentTitleDefaults
+          : s.id === 'body'
+            ? bodyDefaults
+            : { ...bodyDefaults, css: { ...bodyDefaults.css, textIndent: '0em' } }
+        : /^h[1-6]$/.test(s.tag)
+          ? headingDefaults(Number(s.tag[1]))
+          : undefined
+    if (!defaults) return s
+    return {
+      ...s,
+      latinFont: s.latinFont || defaults.latinFont,
+      css: { ...defaults.css, ...s.css, fontFamily: s.css.fontFamily || defaults.css.fontFamily }
+    }
+  })
+}
+
+// Keep our own clipboard distinct from other ProseMirror-based editors.
+class DocumentClipboard extends DOMSerializer {
+  override serializeFragment(...args: Parameters<DOMSerializer['serializeFragment']>) {
+    const fragment = super.serializeFragment(...args)
+    if (!args[2]) fragment.firstElementChild?.setAttribute('data-document-editor', '1')
+    return fragment
+  }
+}
+
+function normalizePaste(body: HTMLElement) {
+  if (body.querySelector('[data-document-editor="1"]')) return
+  for (const el of body.querySelectorAll<HTMLElement>('*')) {
+    for (const key of ['data-style', 'data-font-family', 'data-latin-font', 'data-pm-slice'])
+      el.removeAttribute(key)
+    if (el.hasAttribute('style')) {
+      const style = el.style
+      const emphasis = [
+        'font-weight',
+        'font-style',
+        'text-decoration',
+        'text-decoration-line',
+        'color',
+        'background-color'
+      ].map((key) => [key, style.getPropertyValue(key)] as const)
+      el.removeAttribute('style')
+      for (const [key, value] of emphasis) if (value) el.style.setProperty(key, value)
+    }
+    if (el.tagName === 'TABLE') {
+      for (const key of el.getAttributeNames())
+        if (/^data-(head|body)-/.test(key)) el.removeAttribute(key)
+      for (const [key, value] of Object.entries(newTableAttributes)) el.setAttribute(key, value)
+    }
+  }
 }
 
 // Process inner tables first, including tables inside quotes or lists within a cell.
-export function prepare(html: string, insideCell = false) {
+export function prepare(html: string, insideCell = false, paste = false) {
   const body = new DOMParser().parseFromString(html, 'text/html').body
   body.querySelectorAll('script,style,iframe,object,svg').forEach((el) => el.remove())
+  if (paste) normalizePaste(body)
   body.querySelectorAll('ol').forEach((el) => el.removeAttribute('type'))
   for (const table of Array.from(body.querySelectorAll('table')).reverse()) {
     if (!insideCell && !table.closest('td,th')) continue
@@ -155,7 +212,10 @@ export function prepare(html: string, insideCell = false) {
         const empty = !cell.hasChildNodes()
         let line = document.createElement('p')
         for (const child of Array.from(cell.childNodes)) {
-          if (child instanceof Element && !child.matches('span,a,strong,b,em,i,u,br,code')) {
+          if (
+            child instanceof Element &&
+            !child.matches('span,a,strong,b,em,i,u,s,del,strike,sub,sup,br,code')
+          ) {
             if (line.hasChildNodes()) content.append(line)
             line = document.createElement('p')
             content.append(child)
@@ -198,28 +258,61 @@ function flatten(node: Node): Node[] {
   return [node.copy(Fragment.fromArray(children))]
 }
 
-const formatKeys = ['color', 'backgroundColor', 'fontFamily', 'fontSize'] as const
+const formatKeys = ['color', 'backgroundColor', 'fontSize'] as const
+function inlineFont(el: HTMLElement, latin: boolean) {
+  const name = el.getAttribute(latin ? 'data-latin-font' : 'data-font-family')
+  const family = el.style.fontFamily.replace(/^["']|["']$/g, '')
+  const fonts = latin ? latinFonts : chineseFonts
+  return [name, family].find((value) => value && fonts.includes(value)) || null
+}
 const format = Mark.create({
   name: 'format',
   addAttributes() {
-    return Object.fromEntries(
-      formatKeys.map((key) => [
-        key,
-        { default: null, parseHTML: (el: HTMLElement) => el.style[key] || null }
-      ])
-    )
+    return {
+      fontFamily: { default: null, parseHTML: (el: HTMLElement) => inlineFont(el, false) },
+      latinFont: { default: null, parseHTML: (el: HTMLElement) => inlineFont(el, true) },
+      ...Object.fromEntries(
+        formatKeys.map((key) => [
+          key,
+          { default: null, parseHTML: (el: HTMLElement) => el.style[key] || null }
+        ])
+      )
+    }
   },
   parseHTML() {
     return [
-      { tag: 'span', getAttrs: (el) => (formatKeys.some((key) => el.style[key]) ? {} : false) }
+      {
+        tag: 'span',
+        getAttrs: (el) =>
+          inlineFont(el, false) || inlineFont(el, true) || formatKeys.some((key) => el.style[key])
+            ? {}
+            : false
+      }
     ]
   },
   renderHTML({ HTMLAttributes }) {
     const span = document.createElement('span')
     for (const key of formatKeys) if (HTMLAttributes[key]) span.style[key] = HTMLAttributes[key]
-    return ['span', { style: span.style.cssText }, 0]
+    return [
+      'span',
+      {
+        'data-font-family': HTMLAttributes.fontFamily,
+        'data-latin-font': HTMLAttributes.latinFont,
+        style: span.style.cssText || null
+      },
+      0
+    ]
   }
 })
+
+function scriptMark(name: 'sub' | 'sup') {
+  return Mark.create({
+    name,
+    excludes: 'sub sup',
+    parseHTML: () => [{ tag: name }],
+    renderHTML: () => [name, 0]
+  })
+}
 
 export function extensions(tags: CustomTag[], templates: () => Template[]) {
   const names = new Map([
@@ -247,6 +340,28 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
   const protocol = Extension.create({
     name: 'documentProtocol',
     priority: 1100,
+    addKeyboardShortcuts() {
+      return {
+        Enter: () => {
+          const { empty, $from } = this.editor.state.selection
+          if (
+            !empty ||
+            $from.parent.type.name !== 'paragraph' ||
+            $from.parent.attrs['data-style'] !== documentTitleId ||
+            $from.parentOffset !== $from.parent.content.size
+          )
+            return false
+          return this.editor
+            .chain()
+            .splitBlock()
+            .updateAttributes('paragraph', {
+              'data-style': null,
+              paragraphFormat: null
+            })
+            .run()
+        }
+      }
+    },
     addGlobalAttributes() {
       return [
         {
@@ -268,9 +383,11 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
       ]
     },
     addProseMirrorPlugins() {
+      const serializer = DOMSerializer.fromSchema(this.editor.schema)
       return [
         new Plugin({
           props: {
+            clipboardSerializer: new DocumentClipboard(serializer.nodes, serializer.marks),
             nodeViews: {
               listItem: blockContainer,
               tableCell: blockContainer,
@@ -278,7 +395,41 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
               ...Object.fromEntries(custom.map((type) => [type.name, blockContainer]))
             },
             decorations: tableDecorations,
-            transformPastedHTML: (html, view) => prepare(html, isInTable(view.state)),
+            transformPastedHTML: (html, view) => prepare(html, isInTable(view.state), true),
+            // Replacing complete top-level paragraphs must not merge the first pasted
+            // heading or named style into the destination's first paragraph.
+            handlePaste(view, event, slice) {
+              const { selection, tr, doc } = view.state
+              const { $from, $to } = selection
+              const html = event.clipboardData?.getData('text/html')
+              if (
+                !(selection instanceof TextSelection) ||
+                $from.depth !== 1 ||
+                $to.depth !== 1 ||
+                $from.parentOffset !== 0 ||
+                $to.parentOffset !== $to.parent.content.size ||
+                $from.parent.type.spec.code ||
+                !html
+              )
+                return false
+              const first = slice.content.firstChild
+              if (
+                !first?.isTextblock ||
+                slice.openStart > 1 ||
+                slice.openEnd > 1 ||
+                (slice.content.childCount === 1 &&
+                  first.type.name === 'paragraph' &&
+                  !first.attrs['data-style'] &&
+                  !html.includes('data-document-editor="1"')) ||
+                !doc.canReplace($from.index(0), $to.index(0) + 1, slice.content)
+              )
+                return false
+              const start = $from.before()
+              tr.replaceWith(start, $to.after(), slice.content)
+              tr.setSelection(TextSelection.near(tr.doc.resolve(start + slice.content.size), -1))
+              view.dispatch(tr.setMeta('paste', true).setMeta('uiEvent', 'paste').scrollIntoView())
+              return true
+            },
             handleDOMEvents: {
               paste(view, event) {
                 const html = event.clipboardData?.getData('text/html') ?? ''
@@ -303,7 +454,10 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
                 }
                 if (!isInTable(view.state)) return false
                 // Intercept before tableEditing can replace the destination cell.
-                const body = new DOMParser().parseFromString(prepare(html, true), 'text/html').body
+                const body = new DOMParser().parseFromString(
+                  prepare(html, true, true),
+                  'text/html'
+                ).body
                 const { content } = SchemaParser.fromSchema(view.state.schema).parse(body)
                 event.preventDefault()
                 view.dispatch(
@@ -344,8 +498,6 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
   })
   return [
     StarterKit.configure({
-      strike: false,
-      code: false,
       trailingNode: false,
       link: {
         openOnClick: false,
@@ -360,6 +512,8 @@ export function extensions(tags: CustomTag[], templates: () => Template[]) {
     TableHeader,
     TableRow,
     picture,
+    scriptMark('sub'),
+    scriptMark('sup'),
     format,
     protocol,
     syntax,

@@ -55,7 +55,7 @@ table {
 }
 td {
   position: relative;
-  vertical-align: var(--cell-verticalAlign, top);
+  vertical-align: var(--cell-verticalAlign, middle);
   height: 32px;
   background: var(--cell-fill);
   padding: 3px 5px;

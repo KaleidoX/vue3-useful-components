@@ -2,9 +2,86 @@
 .doc-prose :deep(.tiptap) {
   outline: none;
   min-height: 52vh;
+  font-family: var(--doc-latin), var(--doc-chinese);
   font-size: 16px;
-  line-height: 1.8;
+  line-height: 1.5;
+  color: #000;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.doc-prose :deep(.tiptap :is(sub, sup)) {
+  font-size: 0.75em;
+  line-height: 0;
+  position: static;
+}
+.doc-prose :deep(.tiptap sub) {
+  vertical-align: sub;
+}
+.doc-prose :deep(.tiptap sup) {
+  vertical-align: super;
+}
+.doc-prose
+  :deep(
+    .tiptap
+      :where(
+        p,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        ul,
+        ol,
+        li,
+        blockquote,
+        pre,
+        hr,
+        figure,
+        figcaption,
+        table,
+        tr,
+        th,
+        td
+      )
+  ) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-align: inherit;
+  text-indent: 0;
+  text-transform: none;
+  background: transparent;
+}
+.doc-prose :deep(.tiptap :where(span:not([class]), strong, em, u, s, a)) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+.doc-prose :deep(.tiptap span:is([data-font-family], [data-latin-font])) {
+  font-family: var(--doc-latin), var(--doc-chinese);
+}
+.doc-prose :deep(.tiptap strong) {
+  font-weight: 700;
+}
+.doc-prose :deep(.tiptap em) {
+  font-style: italic;
+}
+.doc-prose :deep(.tiptap u) {
+  text-decoration: underline;
+}
+.doc-prose :deep(.tiptap s) {
+  text-decoration: line-through;
 }
 /* Keep paragraph spacing additive instead of collapsing sibling margins. */
 .doc-prose :deep(.tiptap),
@@ -14,41 +91,8 @@
   flex-direction: column;
 }
 .doc-prose :deep(.tiptap hr) {
-  margin-inline: 0;
-}
-.doc-prose :deep(.tiptap p) {
-  --doc-before: 0.55em;
-  --doc-after: 0.55em;
-  margin: var(--doc-before) 0 var(--doc-after);
-}
-/* Split the default gap between paragraphs. Headings supply their own gap. */
-.doc-prose :deep(.tiptap p + p),
-.doc-prose :deep(.tiptap li + li > .doc-blocks > p:first-child) {
-  --doc-before: 0.275em;
-}
-.doc-prose :deep(.tiptap p:has(+ p)),
-.doc-prose :deep(.tiptap li:has(+ li) > .doc-blocks > p:last-child) {
-  --doc-after: 0.275em;
-}
-.doc-prose :deep(.tiptap :is(h1, h2, h3, h4, h5, h6) + p) {
-  --doc-before: 0;
-}
-.doc-prose :deep(.tiptap p:has(+ :is(h1, h2, h3, h4, h5, h6))) {
-  --doc-after: 0;
-}
-.doc-prose :deep(.tiptap :is(h1, h2, h3, h4, h5, h6)) {
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 1em 0 0.5em;
-}
-.doc-prose :deep(.tiptap h1) {
-  font-size: 2em;
-}
-.doc-prose :deep(.tiptap h2) {
-  font-size: 1.55em;
-}
-.doc-prose :deep(.tiptap h3) {
-  font-size: 1.28em;
+  margin: 8px 0;
+  border-top: 1px solid #c8cdd5;
 }
 .doc-prose :deep(.tiptap ul) {
   list-style: disc;
@@ -59,20 +103,29 @@
   padding-left: 2em;
 }
 .doc-prose :deep(.tiptap blockquote) {
-  border-left: 3px solid #269e87;
+  margin: 8px 0;
+  border-left: 3px solid #c8cdd5;
   padding-left: 1em;
-  color: #536477;
+  color: #000;
 }
 .doc-prose :deep(.tiptap a) {
   color: #1567a5;
   text-decoration: underline;
 }
 .doc-prose :deep(.tiptap pre) {
+  margin: 8px 0;
   white-space: pre-wrap;
   background: #192639;
   color: #e1eaf5;
   padding: 16px;
   border-radius: 8px;
+}
+.doc-prose :deep(.tiptap :is(code, pre)) {
+  font:
+    14px/1.25 Consolas,
+    'Liberation Mono',
+    var(--doc-chinese),
+    monospace;
 }
 .doc-prose :deep(.hljs-keyword),
 .doc-prose :deep(.hljs-literal) {
@@ -95,12 +148,13 @@
 .doc-prose :deep(.tiptap table) {
   table-layout: fixed;
   border-collapse: collapse;
+  border-spacing: 0;
   width: 100%;
 }
 .doc-prose :deep(.tiptap :is(th, td)) {
   position: relative;
   padding: 5px 10px;
-  vertical-align: var(--cell-verticalAlign, top);
+  vertical-align: var(--cell-verticalAlign, middle);
   text-align: var(--cell-textAlign, inherit);
   font-weight: inherit;
   background: var(--cell-fill, transparent);
@@ -174,20 +228,21 @@
   }
 }
 .doc-prose :deep(.tiptap figcaption) {
+  margin: 6pt 0;
   text-align: center;
-  color: #69798b;
-  font-size: 13px;
+  color: #000;
+  text-indent: 0;
+  font-size: 10.5pt;
+  line-height: 1;
 }
-.doc-prose :deep(table[data-caption]::after) {
+.doc-prose :deep(table[data-caption]::before) {
   display: table-caption;
-  caption-side: bottom;
+  caption-side: top;
   text-align: center;
-  color: #69798b;
-  font-size: 13px;
+  color: #000;
+  text-indent: 0;
+  font-size: 10.5pt;
+  line-height: 1;
+  padding: 6pt 0;
   content: attr(data-caption);
-}
-
-.doc-prose :deep(.tiptap > :first-child) {
-  --doc-before: 0;
-  margin-top: 0;
 }

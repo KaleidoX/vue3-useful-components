@@ -35,7 +35,7 @@ const tags: CustomTag[] = [
   }
 ]
 const initial =
-  '<h1>城市漫步计划</h1><p data-style="lead">沿着河岸走一段，记录沿途的建筑、树木与街巷。</p><h2>出发前</h2><doc-note data-style="tip"><p>集合时间为周六上午九点，请带好水和速写本。</p></doc-note><h2>路线安排</h2><table><tr><th>时间</th><th>地点</th><th>活动</th></tr><tr><td>09:00</td><td>旧码头</td><td>集合</td></tr><tr><td>10:30</td><td>河畔公园</td><td>写生</td></tr></table><h2>观察笔记</h2><p>在这里写下今天的发现。</p>'
+  '<p data-style="document-title">城市漫步计划</p><p data-style="lead">沿着河岸走一段，记录沿途的建筑、树木与街巷。</p><h1>出发前</h1><doc-note data-style="tip"><p>集合时间为周六上午九点，请带好水和速写本。</p></doc-note><h1>路线安排</h1><table data-caption="表 1  路线安排" data-head-font-family="宋体" data-head-latin-font="Times New Roman" data-head-font-size="14px" data-head-font-weight="700" data-head-text-align="center" data-head-line-height="1" data-body-font-family="宋体" data-body-latin-font="Times New Roman" data-body-font-size="14px" data-body-text-align="left" data-body-line-height="1"><tr><th>时间</th><th>地点</th><th>活动</th></tr><tr><td>09:00</td><td>旧码头</td><td>集合</td></tr><tr><td>10:30</td><td>河畔公园</td><td>写生</td></tr></table><h1>观察笔记</h1><p>在这里写下今天的发现。</p>'
 const styles = ref<Template[]>([])
 const html = ref(initial),
   key = ref(0)

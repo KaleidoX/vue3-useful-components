@@ -41,7 +41,7 @@ function common(key: 'data-align' | 'data-vertical') {
         rect.value.table.attrs[
           zoneKey(zone, key === 'data-align' ? 'textAlign' : 'verticalAlign')
         ] ??
-        (key === 'data-align' ? defaultAlign?.value || 'left' : 'top')
+        (key === 'data-align' ? defaultAlign?.value || 'left' : 'middle')
       )
     })
   )

@@ -4,24 +4,17 @@ import type { Editor } from '@tiptap/vue-3'
 import { computed, type CSSProperties } from 'vue'
 import { applyTextAttribute } from './colors'
 import ColorButton from './ColorButton.vue'
-import FontPicker from './FontPicker.vue'
-import { lineLabel, lineSpacings } from './formatting'
 import { formatParagraph, paragraphs, setParagraphs } from './selection'
-import AlignmentButtons from './AlignmentButtons.vue'
-import CommandPanel from './CommandPanel.vue'
+import AlignmentMenu from './AlignmentMenu.vue'
 import ToolButton from './ToolButton.vue'
 const props = defineProps<{
   editor: Editor
   base?: CSSProperties
-  section: 'font' | 'paragraph' | 'all'
+  expanded?: boolean
   ink?: boolean
 }>()
 const attributes = computed(() => props.editor.getAttributes('format'))
-const font = computed(() => attributes.value.fontFamily || props.base?.fontFamily || '')
-const size = computed(() => attributes.value.fontSize || props.base?.fontSize || '')
-const emit = defineEmits<{ paragraph: [] }>()
 const targets = computed(() => paragraphs(props.editor))
-const current = computed(() => ({ ...props.base, ...targets.value[0]?.node.attrs.paragraphFormat }))
 const inList = computed(() => props.editor.isActive('listItem'))
 function indentOf(node: ReturnType<typeof paragraphs>[number]['node']) {
   const raw = node.attrs.paragraphFormat?.marginInlineStart ?? props.base?.marginInlineStart
@@ -43,29 +36,10 @@ function indent(by: number) {
   if (tr.docChanged) e.view.dispatch(tr)
   e.view.focus()
 }
-function settings(dismiss: () => void) {
-  dismiss()
-  emit('paragraph')
-}
 </script>
 <template>
-  <div :class="[ui.group, { 'doc-expanded-tools': section === 'all' }]">
-    <template v-if="section === 'font' || section === 'all'">
-      <FontPicker
-        kind="font"
-        label="字体"
-        :disabled="!editor.can().toggleBold()"
-        :value="font"
-        @change="applyTextAttribute(editor, 'fontFamily', $event || undefined)"
-      />
-      <FontPicker
-        kind="size"
-        label="字号"
-        :value="size"
-        :disabled="!editor.can().toggleBold()"
-        @change="applyTextAttribute(editor, 'fontSize', $event)"
-      /> </template
-    ><template v-if="ink">
+  <div :class="[ui.group, { 'doc-expanded-tools': expanded }]">
+    <template v-if="ink">
       <ColorButton
         label="高亮"
         kind="highlight"
@@ -78,99 +52,58 @@ function settings(dismiss: () => void) {
         :disabled="!editor.can().toggleBold()"
         :value="attributes.color || base?.color"
         @change="applyTextAttribute(editor, 'color', $event)"
-      /> </template
-    ><template v-if="section !== 'font'"
-      ><ToolButton
-        label="清除行内格式"
-        icon="i-lucide:remove-formatting"
-        @click="editor.chain().focus().unsetAllMarks().run()"
       />
     </template>
-    <template v-if="section === 'paragraph' || section === 'all'">
-      <AlignmentButtons
-        :value="current.textAlign"
-        :disabled="!targets.length"
-        @change="setParagraphs(editor, { textAlign: $event })"
+    <AlignmentMenu
+      v-if="targets.length"
+      label="段落对齐"
+      inherit="跟随样式"
+      :value="targets[0]?.node.attrs.paragraphFormat?.textAlign"
+      :effective="base?.textAlign"
+      @change="setParagraphs(editor, { textAlign: $event as CSSProperties['textAlign'] })"
+    />
+    <ToolButton
+      label="无序列表"
+      icon="i-lucide:list"
+      :aria-pressed="editor.isActive('bulletList')"
+      @click="editor.chain().focus().toggleBulletList().run()"
+    />
+    <ToolButton
+      label="有序列表"
+      icon="i-lucide:list-ordered"
+      :aria-pressed="editor.isActive('orderedList')"
+      @click="editor.chain().focus().toggleOrderedList().run()"
+    />
+    <div class="doc-indent-start">
+      <span :class="ui.divider" aria-hidden="true" /><ToolButton
+        :disabled="inList ? !editor.can().sinkListItem('listItem') : !targets.length"
+        label="增加缩进"
+        icon="i-lucide:indent-increase"
+        @click="indent(1)"
       />
-      <CommandPanel
-        layout="toolbar"
-        :editor="editor"
-        label="行距和段落设置"
-        icon="i-lucide:list-chevrons-up-down"
-        :disabled="!targets.length"
-      >
-        <template #trigger v-if="section === 'all'">行距与段落</template>
-        <template #default="{ dismiss }">
-          <button
-            type="button"
-            v-for="n in lineSpacings"
-            :key="n"
-            :class="[ui.button, ui.item]"
-            :aria-pressed="Number(current.lineHeight) === n"
-            @click="setParagraphs(editor, { lineHeight: String(n) })"
-          >
-            {{ lineLabel(n) }}
-          </button>
-          <button type="button" :class="[ui.button, ui.item]" @click="settings(dismiss)">
-            段落设置…
-          </button>
-        </template>
-      </CommandPanel>
-      <ToolButton
-        label="无序列表"
-        icon="i-lucide:list"
-        :aria-pressed="editor.isActive('bulletList')"
-        @click="editor.chain().focus().toggleBulletList().run()"
-      />
-      <ToolButton
-        label="有序列表"
-        icon="i-lucide:list-ordered"
-        :aria-pressed="editor.isActive('orderedList')"
-        @click="editor.chain().focus().toggleOrderedList().run()"
-      />
-      <div class="doc-indent-start">
-        <span :class="ui.divider" aria-hidden="true" /><ToolButton
-          :disabled="inList ? !editor.can().sinkListItem('listItem') : !targets.length"
-          label="增加缩进"
-          icon="i-lucide:indent-increase"
-          @click="indent(1)"
-        />
-      </div>
-      <ToolButton
-        :disabled="
-          inList
-            ? !editor.can().liftListItem('listItem')
-            : !targets.some((t) => indentOf(t.node) > 0)
-        "
-        label="减少缩进"
-        icon="i-lucide:indent-decrease"
-        @click="indent(-1)"
-      />
-      <ToolButton
-        label="引用"
-        icon="i-lucide:quote"
-        :aria-pressed="editor.isActive('blockquote')"
-        @click="editor.chain().focus().toggleBlockquote().run()"
-      />
-      <ToolButton
-        label="代码块"
-        icon="i-lucide:square-code"
-        :aria-pressed="editor.isActive('codeBlock')"
-        @click="editor.chain().focus().toggleCodeBlock().run()"
-      />
-    </template>
+    </div>
+    <ToolButton
+      :disabled="
+        inList ? !editor.can().liftListItem('listItem') : !targets.some((t) => indentOf(t.node) > 0)
+      "
+      label="减少缩进"
+      icon="i-lucide:indent-decrease"
+      @click="indent(-1)"
+    />
+    <ToolButton
+      label="引用"
+      icon="i-lucide:quote"
+      :aria-pressed="editor.isActive('blockquote')"
+      @click="editor.chain().focus().toggleBlockquote().run()"
+    />
   </div>
 </template>
 <style scoped>
 .doc-expanded-tools {
-  width: 240px;
+  width: 252px;
   flex-wrap: wrap;
   gap: 5px;
   padding: 5px;
-}
-.doc-expanded-tools > .doc-inline-open {
-  flex-basis: 100%;
-  justify-items: start;
 }
 .doc-indent-start {
   display: flex;

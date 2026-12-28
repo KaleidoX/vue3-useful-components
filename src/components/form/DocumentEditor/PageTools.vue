@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
-import { margins, papers, presets, type Paper, type Margins } from './measure'
+import { defaultMargins, margins, papers, presets, type Paper, type Margins } from './measure'
 import CommandPanel from './CommandPanel.vue'
 import ui from './controls.module.css'
 defineProps<{ editor: Editor }>()
@@ -23,7 +23,7 @@ function choose(key: Paper, close: () => void) {
     (edges.value.left + edges.value.right >= papers[key].width - 1 ||
       edges.value.top + edges.value.bottom >= papers[key].height - 1)
   )
-    edges.value = margins(2.54, 3.18)
+    edges.value = defaultMargins()
   close()
 }
 function apply(next: Margins, close: () => void) {
